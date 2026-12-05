@@ -9,6 +9,8 @@ public enum WindowRenderSample {
     private static let phases: [Int: Double] = [1: 2.46, 2: 2.5, 3: 1.93, 4: 2.53]
     private static let bars: [Int: Int] = [1: 17, 2: 49, 3: 33, 4: 9]
 
+    public static let tempoPrompt = RandomTempoPrompt(deck: 1, step: .littleFaster)
+
     public static var settings: OverlaySettings {
         var settings = OverlaySettings()
         BoothPreset.cdj3000.apply(to: &settings)

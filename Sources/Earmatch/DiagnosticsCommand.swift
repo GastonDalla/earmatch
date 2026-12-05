@@ -34,7 +34,7 @@ enum DiagnosticsCommand {
         log("rekordbox \(rekordbox.bundleVersion): \(snapshot.elements.count) elements read in \(String(format: "%.1f", elapsedMs)) ms")
         log("mode=\(layout.mode.rawValue) layout=\(layout.layoutName ?? "-") active=\(layout.isSupportedPerformanceLayout) waveform=\(describe(layout.stackedWaveform))")
         for deck in layout.decks {
-            log("deck \(deck.number): title=\(deck.title ?? "-") bpm=\(deck.bpm.map { String($0) } ?? "-") header=\(describe(deck.headerBPMFrame)) jog=\(describe(deck.jogBPMFrame)) master=\(describe(deck.masterButtonFrame)) strip=\(describe(deck.waveformStrip)) markers=\(describe(deck.strip?.markerArea)) bars=\(deck.barsText ?? "-") elapsed=\(deck.elapsedSeconds.map { String($0) } ?? "-")")
+            log("deck \(deck.number): title=\(deck.title ?? "-") bpm=\(deck.bpm.map { String($0) } ?? "-") pitch=\(deck.pitchPercent.map { String($0) } ?? "-") header=\(describe(deck.headerBPMFrame)) jog=\(describe(deck.jogBPMFrame)) master=\(describe(deck.masterButtonFrame)) strip=\(describe(deck.waveformStrip)) markers=\(describe(deck.strip?.markerArea)) bars=\(deck.barsText ?? "-") elapsed=\(deck.elapsedSeconds.map { String($0) } ?? "-")")
         }
         return 0
     }

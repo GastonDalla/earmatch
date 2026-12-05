@@ -74,5 +74,8 @@ public enum OptionText {
     public static var mixTrainerTitle: String { L10n.text("Mix trainer") }
     public static var mixTrainerSubtitle: String { L10n.text("Records your mixes even with the overlays off") }
     public static var mixTrainerMenuTitle: String { L10n.text("Mix Trainer") }
+    public static var randomTempoTitle: String { L10n.text("Random tempo") }
+    public static var randomTempoSubtitle: String { L10n.text("Before each mix, guides the playing deck to a hidden tempo") }
+    public static var randomTempoMenuTitle: String { L10n.text("Random Tempo") }
     public static var noOtherMaster: String { L10n.text("No other master") }
 }

@@ -102,6 +102,39 @@ import EarmatchCore
         #expect(layout.decks[1].bpm == nil)
     }
 
+    @Test func eachDeckReadsItsPitchAndFollowsTheLivePitchText() throws {
+        let snapshot = try Fixture.snapshot("ax-7.2.19-perf-loaded.json")
+        var layout = RekordboxLayout.locate(in: snapshot)
+        let indices = layout.pitchElementIndices(in: snapshot)
+
+        #expect(layout.decks.map(\.pitchPercent) == [0, 0])
+        #expect(indices.keys.sorted() == [1, 2])
+        #expect(snapshot.elements[try #require(indices[1])].value == " 0.0")
+
+        layout.applyLivePitch([1: "+3.42", 2: "-1.5"])
+        #expect(layout.decks.map(\.pitchPercent) == [3.42, -1.5])
+
+        layout.applyLivePitch([2: ""])
+        #expect(layout.decks.map(\.pitchPercent) == [3.42, nil])
+    }
+
+    @Test func fourDeckLayoutsReadEveryLoadedDecksPitch() throws {
+        let layout = RekordboxLayout.locate(in: try Fixture.snapshot("ax-7.2.19-4deck-vertical.json"))
+
+        #expect(layout.decks.allSatisfy { $0.jogBPMFrame == nil || $0.pitchPercent != nil })
+        #expect(layout.decks.contains { $0.pitchPercent != nil })
+    }
+
+    @Test(arguments: [(" 0.0", 0.0), ("+3.42", 3.42), ("-1.05", -1.05), ("+12.5", 12.5), ("-0,5", -0.5), ("16", 16.0)])
+    func pitchTextParses(text: String, percent: Double) {
+        #expect(RekordboxLayout.parsePitch(text) == percent)
+    }
+
+    @Test(arguments: ["", "%", "±6", "WIDE", "1.2.3", "+"])
+    func otherTextIsNoPitch(text: String) {
+        #expect(RekordboxLayout.parsePitch(text) == nil)
+    }
+
     @Test func aMissingLiveTextKeepsTheBPMAndAnEmptyOneClearsIt() throws {
         var layout = RekordboxLayout.locate(in: try Fixture.snapshot("ax-7.2.19-perf-loaded.json"))
 

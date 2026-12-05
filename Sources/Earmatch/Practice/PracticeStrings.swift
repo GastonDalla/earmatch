@@ -7,7 +7,7 @@ enum PracticeStrings {
     static var waitingTitle: String { L10n.text("Waiting for a mix") }
     static var waitingBody: String { L10n.text("Play both decks together. Each mix of 8 seconds or more is timed and saved.") }
     static var emptyTitle: String { L10n.text("No mixes yet") }
-    static var emptyBody: String { L10n.text("Your mixes show up here with a replay of the last one and your progress day by day.") }
+    static var emptyBody: String { L10n.text("Your mixes show up here with a replay of the last one and your progress by day or by week.") }
     static var lastMix: String { L10n.text("LAST MIX") }
     static var replay: String { L10n.text("REPLAY") }
     static var progress: String { L10n.text("PROGRESS") }
@@ -34,6 +34,28 @@ enum PracticeStrings {
     static var inPhase: String { L10n.text("in phase") }
     static var timeAxis: String { L10n.text("Time") }
     static var phaseErrorAxis: String { L10n.text("Phase error") }
+    static var timeToMatch: String { L10n.text("Time to match") }
+    static var days: String { L10n.text("Days") }
+    static var weeks: String { L10n.text("Weeks") }
+    static var progressPeriod: String { L10n.text("Progress period") }
+    static var daysExplanation: String { L10n.text("The median of each day you mixed") }
+    static var weeksExplanation: String { L10n.text("The median of each week you mixed") }
+    static var medianPerWeek: String { L10n.text("Median phase error per week") }
+    static var medianMatchPerDay: String { L10n.text("Median time to match per day") }
+    static var medianMatchPerWeek: String { L10n.text("Median time to match per week") }
+    static var mediansPerDay: String { L10n.text("Median per day") }
+    static var mediansPerWeek: String { L10n.text("Median per week") }
+    static var thisWeek: String { L10n.text("This week") }
+    static var faster: String { L10n.text("Faster") }
+    static var littleFaster: String { L10n.text("A little faster") }
+    static var there: String { L10n.text("There") }
+    static var littleSlower: String { L10n.text("A little slower") }
+    static var slower: String { L10n.text("Slower") }
+    static var pitchUnreadable: String { L10n.text("Can't read this deck's pitch") }
+    static var tempoGuide: String { L10n.text("Move the tempo fader until it says There. The target stays hidden.") }
+    static var tempoReady: String { L10n.text("Now bring in the next track and match it by ear.") }
+    static var tempoUnreadable: String { L10n.text("Earmatch reads the pitch percentage under the jog.") }
+    static var blindModeHint: String { L10n.text("Turn on Full blind mode so rekordbox hides the pitch too.") }
 
     private static var deckPairFormat: String { L10n.template("Deck %ld → Deck %ld") }
     private static var matchedAfterFormat: String { L10n.template("Tempos matched in %@") }
@@ -58,6 +80,8 @@ enum PracticeStrings {
     private static var noPhaseErrorFormat: String { L10n.template("%@, no phase error") }
     private static var aheadFormat: String { L10n.template("%@ ahead") }
     private static var behindFormat: String { L10n.template("%@ behind") }
+    private static var randomTempoDeckFormat: String { L10n.template("Random tempo · Deck %ld") }
+    private static var noTempoMatchFormat: String { L10n.template("%@, tempos not matched") }
 
     private static var locale: Locale { AppLanguage.locale }
 
@@ -96,10 +120,72 @@ enum PracticeStrings {
     }
 
     static func trend(from first: Double, to last: Double) -> String {
+        trend(from: first, to: last, format: { milliseconds($0) })
+    }
+
+    static func durationTrend(from first: Double, to last: Double) -> String {
+        trend(from: first, to: last, format: { duration($0) })
+    }
+
+    private static func trend(from first: Double, to last: Double, format: (Double) -> String) -> String {
         let change = last.rounded() - first.rounded()
-        if change < 0 { return fill(downFormat, milliseconds(first), milliseconds(last)) }
-        if change > 0 { return fill(upFormat, milliseconds(first), milliseconds(last)) }
-        return fill(steadyFormat, milliseconds(last))
+        if change < 0 { return fill(downFormat, format(first), format(last)) }
+        if change > 0 { return fill(upFormat, format(first), format(last)) }
+        return fill(steadyFormat, format(last))
+    }
+
+    static func randomTempoDeck(_ deck: Int) -> String {
+        fill(randomTempoDeckFormat, deck)
+    }
+
+    static func tempoStep(_ step: RandomTempoPrompt.Step) -> String {
+        switch step {
+        case .faster: faster
+        case .littleFaster: littleFaster
+        case .there: there
+        case .littleSlower: littleSlower
+        case .slower: slower
+        case .unreadable: pitchUnreadable
+        }
+    }
+
+    static func tempoCaption(_ step: RandomTempoPrompt.Step) -> String {
+        switch step {
+        case .there: tempoReady
+        case .unreadable: tempoUnreadable
+        case .faster, .littleFaster, .littleSlower, .slower: tempoGuide
+        }
+    }
+
+    static func tempoAccessibility(_ prompt: RandomTempoPrompt) -> String {
+        "\(randomTempoDeck(prompt.deck)). \(tempoStep(prompt.step)). \(tempoCaption(prompt.step))"
+    }
+
+    static func period(_ period: PracticeProgressPeriod) -> String {
+        switch period {
+        case .days: days
+        case .weeks: weeks
+        }
+    }
+
+    static func periodExplanation(_ period: PracticeProgressPeriod) -> String {
+        switch period {
+        case .days: daysExplanation
+        case .weeks: weeksExplanation
+        }
+    }
+
+    static func mediansPer(_ period: PracticeProgressPeriod) -> String {
+        period == .days ? mediansPerDay : mediansPerWeek
+    }
+
+    static func periodLabel(_ date: Date, period: PracticeProgressPeriod, calendar: Calendar = .autoupdatingCurrent) -> String {
+        switch period {
+        case .days: return shortDay(date, calendar: calendar)
+        case .weeks:
+            if calendar.isDate(date, equalTo: Date(), toGranularity: .weekOfYear) { return thisWeek }
+            return date.formatted(.dateTime.month(.abbreviated).day().locale(locale))
+        }
     }
 
     static func statusMixing(_ outgoing: Int, _ incoming: Int) -> String {
@@ -176,9 +262,16 @@ enum PracticeStrings {
         return "\(duration(seconds)), \(spokenError(error))"
     }
 
-    static func progressAccessibility(_ days: [(day: String, error: Double?)]) -> String {
+    static func progressAccessibility(_ days: [(day: String, error: Double?)], period: PracticeProgressPeriod = .days) -> String {
         let entries = days.map { day in day.error.map { "\(day.day), \(milliseconds($0))" } ?? fill(noPhaseErrorFormat, day.day) }
-        return "\(medianPerDay): \(entries.joined(separator: "; "))"
+        return "\(period == .days ? medianPerDay : medianPerWeek): \(entries.joined(separator: "; "))"
+    }
+
+    static func matchProgressAccessibility(_ periods: [(day: String, seconds: Double?)], period: PracticeProgressPeriod) -> String {
+        let entries = periods.map { entry in
+            entry.seconds.map { "\(entry.day), \(spokenDuration($0))" } ?? fill(noTempoMatchFormat, entry.day)
+        }
+        return "\(period == .days ? medianMatchPerDay : medianMatchPerWeek): \(entries.joined(separator: "; "))"
     }
 
     static func spokenError(_ milliseconds: Double) -> String {

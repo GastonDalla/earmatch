@@ -86,6 +86,40 @@ struct PracticeHistoryTests {
         #expect(days.last?.day == Self.firstDay.addingTimeInterval(19 * Self.day))
     }
 
+    private static let mondayWeeks: Calendar = {
+        var calendar = utc
+        calendar.firstWeekday = 2
+        return calendar
+    }()
+
+    @Test func `weekly progress is the median phase error and time to match of each week, oldest first`() {
+        let monday = Self.firstDay.addingTimeInterval(4 * Self.day)
+        let mixes = [
+            Self.mix(endingAt: Self.firstDay.addingTimeInterval(3_600), error: 30, match: 20),
+            Self.mix(endingAt: monday.addingTimeInterval(3_600), error: 20, match: 12),
+            Self.mix(endingAt: monday.addingTimeInterval(Self.day + 60), error: 10, match: 8),
+            Self.mix(endingAt: monday.addingTimeInterval(6 * Self.day + 60), error: 14, match: nil),
+            Self.mix(endingAt: monday.addingTimeInterval(7 * Self.day + 60), error: nil, match: nil),
+        ]
+
+        let weeks = PracticeProgress.weeks(from: mixes.shuffled(), calendar: Self.mondayWeeks)
+
+        #expect(weeks.map(\.day) == [monday.addingTimeInterval(-7 * Self.day), monday, monday.addingTimeInterval(7 * Self.day)])
+        #expect(weeks.map(\.mixCount) == [1, 3, 1])
+        #expect(weeks.map(\.medianPhaseErrorMilliseconds) == [30, 14, nil])
+        #expect(weeks.map(\.medianSecondsToMatch) == [20, 10, nil])
+    }
+
+    @Test func `weekly progress keeps the most recent twelve weeks`() {
+        let mixes = (0 ..< 20).map { Self.mix(endingAt: Self.firstDay.addingTimeInterval(Double($0) * 7 * Self.day + 60)) }
+
+        let weeks = PracticeProgress.weeks(from: mixes, calendar: Self.mondayWeeks)
+
+        #expect(weeks.count == PracticeProgress.weekLimit)
+        #expect(PracticeProgress.weekLimit == 12)
+        #expect(weeks.last?.day == Self.mondayWeeks.dateInterval(of: .weekOfYear, for: mixes[19].endedAt)?.start)
+    }
+
     @Test func `the overview leads with the newest mix and its trace`() {
         var history = PracticeHistory()
         let first = Self.result(endingAt: Self.firstDay)
@@ -99,6 +133,10 @@ struct PracticeHistoryTests {
         #expect(overview.lastTrace == second.trace)
         #expect(overview.mixCount == 2)
         #expect(overview.days.map(\.medianPhaseErrorMilliseconds) == [15])
+        #expect(overview.weeks.map(\.medianPhaseErrorMilliseconds) == [15])
+        #expect(overview.progress(.days) == overview.days)
+        #expect(overview.progress(.weeks) == overview.weeks)
         #expect(PracticeOverview.empty.lastMix == nil)
+        #expect(PracticeOverview.empty.weeks.isEmpty)
     }
 }

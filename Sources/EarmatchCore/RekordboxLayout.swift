@@ -82,6 +82,8 @@ public struct DeckLayout: Equatable, Sendable {
     public let headerBPMFrame: CGRect?
     public let jogBPMFrame: CGRect?
     public let pitchFrame: CGRect?
+    public var pitchPercent: Double?
+    public let pitchValueFrame: CGRect?
     public let masterButtonFrame: CGRect
     public let strip: WaveformStrip?
     public let overviewFrame: CGRect?
@@ -222,6 +224,7 @@ public struct RekordboxLayout: Equatable, Sendable {
             .max { $0.frame.width < $1.frame.width }?
             .value
         let jog = elements.first { ($0.role == "AXTextArea" || $0.role == "AXStaticText") && $0.help?.hasPrefix("Deck BPM display") == true }
+        let pitchValue = jog.flatMap { pitchValue(under: $0.frame, texts: texts) }
         return DeckLayout(
             number: number,
             title: title,
@@ -229,6 +232,8 @@ public struct RekordboxLayout: Equatable, Sendable {
             headerBPMFrame: header?.frame,
             jogBPMFrame: jog?.frame,
             pitchFrame: jog.flatMap { pitchFrame(under: $0.frame, texts: texts) },
+            pitchPercent: pitchValue.flatMap { parsePitch($0.value ?? "") },
+            pitchValueFrame: pitchValue?.frame,
             masterButtonFrame: master.frame,
             strip: strip,
             overviewFrame: overview(below: master.frame, in: elements),
@@ -246,16 +251,30 @@ public struct RekordboxLayout: Equatable, Sendable {
     }
 
     private static func pitchFrame(under jog: CGRect, texts: [AXElementSnapshot]) -> CGRect? {
+        let pitch = pitchRow(under: jog, texts: texts)
+        guard let first = pitch.first else { return nil }
+        return pitch.dropFirst().reduce(first.frame) { $0.union($1.frame) }
+    }
+
+    private static func pitchValue(under jog: CGRect, texts: [AXElementSnapshot]) -> AXElementSnapshot? {
+        pitchRow(under: jog, texts: texts).first { parsePitch($0.value ?? "") != nil }
+    }
+
+    private static func pitchRow(under jog: CGRect, texts: [AXElementSnapshot]) -> [AXElementSnapshot] {
         let near = texts.filter {
             abs($0.frame.minY - jog.maxY) <= 3 && $0.frame.height <= 16
                 && $0.frame.minX >= jog.minX - 20 && $0.frame.minX <= jog.maxX + 20
         }
         let range = near.first { $0.help?.hasPrefix("Tempo Range") == true } ?? near.first { ($0.value ?? "").hasPrefix("±") }
-        guard let rowTop = (range ?? near.first)?.frame.minY else { return nil }
+        guard let rowTop = (range ?? near.first)?.frame.minY else { return [] }
         let row = near.filter { abs($0.frame.minY - rowTop) <= 1 }
-        let pitch = row.filter { $0 != range && $0.frame.maxX <= (range?.frame.minX ?? .infinity) + 1 }
-        guard let first = pitch.first else { return nil }
-        return pitch.dropFirst().reduce(first.frame) { $0.union($1.frame) }
+        return row.filter { $0 != range && $0.frame.maxX <= (range?.frame.minX ?? .infinity) + 1 }
+    }
+
+    public static func parsePitch(_ text: String) -> Double? {
+        let trimmed = text.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")
+        guard trimmed.range(of: #"^[+-]?\d{1,3}(\.\d{1,2})?$"#, options: .regularExpression) != nil else { return nil }
+        return Double(trimmed)
     }
 
     private static func time(matching pattern: String, in row: [AXElementSnapshot]) -> Double? {
@@ -279,6 +298,26 @@ extension RekordboxLayout {
             indices[deck.number] = index
         }
         return indices
+    }
+
+    public func pitchElementIndices(in snapshot: RekordboxWindowSnapshot) -> [Int: Int] {
+        var indices: [Int: Int] = [:]
+        for deck in decks {
+            guard let frame = deck.pitchValueFrame,
+                  let index = snapshot.elements.firstIndex(where: {
+                      $0.role == "AXStaticText" && $0.frame == frame && Self.parsePitch($0.value ?? "") != nil
+                  })
+            else { continue }
+            indices[deck.number] = index
+        }
+        return indices
+    }
+
+    public mutating func applyLivePitch(_ texts: [Int: String]) {
+        for index in decks.indices {
+            guard let text = texts[decks[index].number] else { continue }
+            decks[index].pitchPercent = Self.parsePitch(text)
+        }
     }
 
     public mutating func applyLiveHeaderBPM(_ texts: [Int: String]) {

@@ -56,9 +56,14 @@ import EarmatchCore
 
 @Suite struct WindowRenderShotTests {
     @Test func oneRenderPerPanePlusTheFourDeckLiveView() {
-        #expect(WindowRenderShot.all.map(\.fileName) == ["live.png", "overlay.png", "practice.png", "setup.png", "live-4deck.png"])
-        #expect(WindowRenderShot.all.map(\.pane) == [.live, .overlay, .practice, .setup, .live])
-        #expect(WindowRenderShot.all.map(\.deckCount) == [2, 2, 2, 2, 4])
+        #expect(WindowRenderShot.all.map(\.fileName) == ["live.png", "overlay.png", "practice.png", "setup.png", "live-4deck.png",
+                                                         "practice-random-tempo.png"])
+        #expect(WindowRenderShot.all.map(\.pane) == [.live, .overlay, .practice, .setup, .live, .practice])
+        #expect(WindowRenderShot.all.map(\.deckCount) == [2, 2, 2, 2, 4, 2])
+        #expect(WindowRenderShot.all.map(\.showsRandomTempo) == [false, false, false, false, false, true])
+        #expect(WindowRenderShot.all[0].settings == WindowRenderSample.settings)
+        #expect(WindowRenderShot.all[5].settings.isRandomTempoEnabled)
+        #expect(WindowRenderShot.all[5].settings.progressPeriod == .weeks)
     }
 
     @Test func rendersAreTwiceThePointSize() {

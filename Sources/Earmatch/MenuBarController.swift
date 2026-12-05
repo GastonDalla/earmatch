@@ -53,6 +53,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         menu.addItem(submenu(OptionText.counterMenuTitle, options: CounterStyle.allCases.map { ($0.title, $0) },
                              selected: settings.counterStyle) { $0.counterStyle = $1 })
         menu.addItem(item(OptionText.mixTrainerMenuTitle, checked: settings.isMixTrainerEnabled) { $0.isMixTrainerEnabled.toggle() })
+        menu.addItem(item(OptionText.randomTempoMenuTitle, checked: settings.isRandomTempoEnabled) { $0.isRandomTempoEnabled.toggle() })
 
         menu.addItem(.separator())
         menu.addItem(ClosureMenuItem(title: L10n.text("Open Earmatch…")) { [weak self] in self?.onOpenMainWindow?() })
