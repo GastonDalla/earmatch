@@ -43,8 +43,8 @@ enum PracticeStrings {
     static var medianPerWeek: String { L10n.text("Median phase error per week") }
     static var medianMatchPerDay: String { L10n.text("Median time to match per day") }
     static var medianMatchPerWeek: String { L10n.text("Median time to match per week") }
-    static var mediansPerDay: String { L10n.text("Median per day") }
-    static var mediansPerWeek: String { L10n.text("Median per week") }
+    static var footerPerDay: String { L10n.text("Median per day") }
+    static var footerPerWeek: String { L10n.text("Median per week") }
     static var thisWeek: String { L10n.text("This week") }
     static var faster: String { L10n.text("Faster") }
     static var littleFaster: String { L10n.text("A little faster") }
@@ -175,8 +175,8 @@ enum PracticeStrings {
         }
     }
 
-    static func mediansPer(_ period: PracticeProgressPeriod) -> String {
-        period == .days ? mediansPerDay : mediansPerWeek
+    static func footer(_ period: PracticeProgressPeriod) -> String {
+        period == .days ? footerPerDay : footerPerWeek
     }
 
     static func periodLabel(_ date: Date, period: PracticeProgressPeriod, calendar: Calendar = .autoupdatingCurrent) -> String {

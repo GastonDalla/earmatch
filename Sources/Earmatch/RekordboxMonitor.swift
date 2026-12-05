@@ -215,7 +215,7 @@ nonisolated private final class LiveWindowReader: @unchecked Sendable {
             layout.applyLiveHeaderBPM(texts)
             var pitches: [Int: String] = [:]
             for (deck, ref) in pitchRefs {
-                if let text = try AccessibilityReader.stringValue(of: ref) { pitches[deck] = text }
+                pitches[deck] = (try? AccessibilityReader.stringValue(of: ref)).flatMap { $0 } ?? ""
             }
             layout.applyLivePitch(pitches)
             try refreshTimes(into: &layout)

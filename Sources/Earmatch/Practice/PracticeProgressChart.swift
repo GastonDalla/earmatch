@@ -38,7 +38,7 @@ struct PracticeProgressChart: View {
                 HStack {
                     Text(periods.first.map { label($0.day) } ?? "")
                     Spacer()
-                    Text(PracticeStrings.mediansPer(period))
+                    Text(PracticeStrings.footer(period))
                     Spacer()
                     Text(periods.last.map { label($0.day) } ?? "")
                 }
