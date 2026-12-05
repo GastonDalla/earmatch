@@ -97,14 +97,14 @@ private struct PracticeProgressDrawing {
         case timeToMatch
     }
 
-    static let shortestMatchScale = 10.0
+    static let minimumMatchChartSeconds = 10.0
 
     let values: [Double?]
     let kind: Kind
 
     func draw(in context: inout GraphicsContext, size: CGSize) {
         guard !values.isEmpty else { return }
-        let floor = kind == .phaseError ? PracticeErrorMeter.inPhase * 2 : Self.shortestMatchScale
+        let floor = kind == .phaseError ? PracticeErrorMeter.inPhase * 2 : Self.minimumMatchChartSeconds
         let top = max(values.compactMap { $0 }.max() ?? 0, floor) * 1.1
         let slots = CGFloat(max(values.count, 7))
         let slot = size.width / slots

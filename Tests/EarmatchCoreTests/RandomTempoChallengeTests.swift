@@ -25,14 +25,14 @@ struct RandomTempoChallengeTests {
         LiveDecksSnapshot(decks: decks, framesPerSecond: 60, latencyMilliseconds: 2)
     }
 
-    @Test func `the hidden target is 1.5 to 5 percent away from zero, in tenths, and at least a point from the pitch`() {
+    @Test func `the hidden target is 1.5 to 5 percent away from zero, in tenths, and at least a point from the pitch`() throws {
         for seed in 0 ..< 400 {
             var random = SeededGenerator(seed: UInt64(seed))
             let pitch = Double(seed % 21 - 10) / 4
             var challenge = RandomTempoChallenge()
             _ = challenge.update(Self.snapshot(Self.deck(1, pitch: pitch)), using: &random)
 
-            let target = try! #require(challenge.target)
+            let target = try #require(challenge.target)
             #expect((1.5 ... 5.0).contains(abs(target)))
             #expect(abs(target * 10 - (target * 10).rounded()) < 1e-9)
             #expect(abs(target - pitch) >= 1 - 1e-9)
