@@ -192,10 +192,14 @@ public sealed partial class RekordboxLayout : IEquatable<RekordboxLayout>
         }
     }
 
+    public const double WidestPitchPercent = 100;
+
     public static double? ParsePitch(string text)
     {
         var trimmed = Text.TrimWhitespaces(text).Replace(',', '.');
-        return PitchPattern().IsMatch(trimmed) ? double.Parse(trimmed, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture) : null;
+        if (!PitchPattern().IsMatch(trimmed)) return null;
+        var percent = double.Parse(trimmed, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
+        return Math.Abs(percent) <= WidestPitchPercent ? percent : null;
     }
 
     [GeneratedRegex(@"^[+-]?[0-9]{1,3}(\.[0-9]{1,2})?$")]

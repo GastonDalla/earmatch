@@ -230,6 +230,21 @@ public class RekordboxLayoutTests
         Assert.Equal([2], layout.PitchElementIndices(snapshot).Keys);
     }
 
+    [Fact]
+    public void APitchRowShowingTheBPMInsteadOfThePercentageIsNoPitch()
+    {
+        var snapshot = Snapshot(TwoDeckHorizontal)
+            .Removing(element => element.Value == "%" && element.Frame.MinX < 1000)
+            .Changing(element => element.Value == " 0.0" && element.Frame.MinX < 1000, element => element with { Value = "135.00" });
+
+        var layout = RekordboxLayout.Locate(snapshot);
+
+        Assert.Null(layout.Decks[0].PitchPercent);
+        Assert.Null(layout.Decks[0].PitchValueFrame);
+        Assert.Equal(0, layout.Decks[1].PitchPercent);
+        Assert.Equal([2], layout.PitchElementIndices(snapshot).Keys);
+    }
+
     [Theory]
     [InlineData(" 0.0", 0.0)]
     [InlineData("+3.42", 3.42)]
@@ -237,6 +252,7 @@ public class RekordboxLayoutTests
     [InlineData("+12.5", 12.5)]
     [InlineData("-0,5", -0.5)]
     [InlineData("16", 16.0)]
+    [InlineData("-100", -100.0)]
     public void PitchTextParses(string text, double percent) => Assert.Equal(percent, RekordboxLayout.ParsePitch(text));
 
     [Theory]
@@ -246,6 +262,8 @@ public class RekordboxLayoutTests
     [InlineData("WIDE")]
     [InlineData("1.2.3")]
     [InlineData("+")]
+    [InlineData("135.00")]
+    [InlineData("-100.5")]
     public void OtherTextIsNoPitch(string text) => Assert.Null(RekordboxLayout.ParsePitch(text));
 
     [Fact]

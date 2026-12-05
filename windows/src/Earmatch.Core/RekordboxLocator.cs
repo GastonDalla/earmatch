@@ -163,7 +163,9 @@ internal static partial class RekordboxLocator
         var jog = elements.FirstOrDefault(element => element.ControlType is UiaControlType.Edit or UiaControlType.Text
             && HasHelpPrefix(element, JogBPMHelpPrefix));
         var pitchRow = jog is null ? [] : PitchRow(jog.Frame, texts, points);
-        var pitchValue = pitchRow.FirstOrDefault(text => RekordboxLayout.ParsePitch(text.Value ?? "") is not null);
+        var pitchValue = pitchRow.Any(text => Text.TrimWhitespaces(text.Value ?? "") == "%")
+            ? pitchRow.FirstOrDefault(text => RekordboxLayout.ParsePitch(text.Value ?? "") is not null)
+            : null;
         return new DeckLayout(
             number: number,
             title: title,

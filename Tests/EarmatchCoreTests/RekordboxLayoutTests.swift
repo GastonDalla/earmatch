@@ -125,12 +125,21 @@ import EarmatchCore
         #expect(layout.decks.contains { $0.pitchPercent != nil })
     }
 
-    @Test(arguments: [(" 0.0", 0.0), ("+3.42", 3.42), ("-1.05", -1.05), ("+12.5", 12.5), ("-0,5", -0.5), ("16", 16.0)])
+    @Test func aPitchRowShowingTheBPMInsteadOfThePercentageIsNoPitch() throws {
+        let snapshot = try Fixture.snapshot("ax-7.2.19-synced-jog-statictext.json")
+        let layout = RekordboxLayout.locate(in: snapshot)
+
+        #expect(layout.decks.map(\.pitchPercent) == [nil, 8.8])
+        #expect(layout.decks[0].pitchValueFrame == nil)
+        #expect(Array(layout.pitchElementIndices(in: snapshot).keys) == [2])
+    }
+
+    @Test(arguments: [(" 0.0", 0.0), ("+3.42", 3.42), ("-1.05", -1.05), ("+12.5", 12.5), ("-0,5", -0.5), ("16", 16.0), ("-100", -100.0)])
     func pitchTextParses(text: String, percent: Double) {
         #expect(RekordboxLayout.parsePitch(text) == percent)
     }
 
-    @Test(arguments: ["", "%", "±6", "WIDE", "1.2.3", "+"])
+    @Test(arguments: ["", "%", "±6", "WIDE", "1.2.3", "+", "135.00", "-100.5"])
     func otherTextIsNoPitch(text: String) {
         #expect(RekordboxLayout.parsePitch(text) == nil)
     }

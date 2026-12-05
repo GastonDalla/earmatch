@@ -256,8 +256,11 @@ public struct RekordboxLayout: Equatable, Sendable {
         return pitch.dropFirst().reduce(first.frame) { $0.union($1.frame) }
     }
 
+    /// The row shows the BPM instead of the percentage in some states; only a row with its "%" holds a pitch.
     private static func pitchValue(under jog: CGRect, texts: [AXElementSnapshot]) -> AXElementSnapshot? {
-        pitchRow(under: jog, texts: texts).first { parsePitch($0.value ?? "") != nil }
+        let row = pitchRow(under: jog, texts: texts)
+        guard row.contains(where: { $0.value?.trimmingCharacters(in: .whitespaces) == "%" }) else { return nil }
+        return row.first { parsePitch($0.value ?? "") != nil }
     }
 
     private static func pitchRow(under jog: CGRect, texts: [AXElementSnapshot]) -> [AXElementSnapshot] {
@@ -271,10 +274,15 @@ public struct RekordboxLayout: Equatable, Sendable {
         return row.filter { $0 != range && $0.frame.maxX <= (range?.frame.minX ?? .infinity) + 1 }
     }
 
+    /// rekordbox's widest tempo range, WIDE, is ±100 %.
+    static let widestPitchPercent = 100.0
+
     public static func parsePitch(_ text: String) -> Double? {
         let trimmed = text.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")
-        guard trimmed.range(of: #"^[+-]?\d{1,3}(\.\d{1,2})?$"#, options: .regularExpression) != nil else { return nil }
-        return Double(trimmed)
+        guard trimmed.range(of: #"^[+-]?\d{1,3}(\.\d{1,2})?$"#, options: .regularExpression) != nil,
+              let percent = Double(trimmed), abs(percent) <= widestPitchPercent
+        else { return nil }
+        return percent
     }
 
     private static func time(matching pattern: String, in row: [AXElementSnapshot]) -> Double? {
