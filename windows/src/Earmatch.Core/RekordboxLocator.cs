@@ -162,19 +162,23 @@ internal static partial class RekordboxLocator
             .Value;
         var jog = elements.FirstOrDefault(element => element.ControlType is UiaControlType.Edit or UiaControlType.Text
             && HasHelpPrefix(element, JogBPMHelpPrefix));
+        var pitchRow = jog is null ? [] : PitchRow(jog.Frame, texts, points);
+        var pitchValue = pitchRow.FirstOrDefault(text => RekordboxLayout.ParsePitch(text.Value ?? "") is not null);
         return new DeckLayout(
             number: number,
             title: title,
             bpm: header is null ? null : BPMDisplayFormatter.Parse(header.Value ?? ""),
             headerBPMFrame: header?.Frame,
             jogBPMFrame: jog?.Frame,
-            pitchFrame: jog is null ? null : PitchFrame(jog.Frame, texts, points),
+            pitchFrame: PitchFrame(pitchRow),
             masterButtonFrame: master.Frame,
             strip: strip,
             overviewFrame: Overview(master.Frame, elements, points),
             barsText: null,
             elapsedSeconds: elapsed,
-            remainingSeconds: remaining);
+            remainingSeconds: remaining,
+            pitchPercent: pitchValue is null ? null : RekordboxLayout.ParsePitch(pitchValue.Value ?? ""),
+            pitchValueFrame: pitchValue?.Frame);
     }
 
     private static ScreenRect? Overview(ScreenRect master, List<UiaElementSnapshot> elements, MacPoints points) =>
@@ -182,18 +186,19 @@ internal static partial class RekordboxLocator
             && element.Frame.Height >= points[20] && element.Frame.Height <= points[50]
             && element.Frame.MinY >= master.MaxY && element.Frame.MinY <= master.MaxY + points[30])?.Frame;
 
-    private static ScreenRect? PitchFrame(ScreenRect jog, List<UiaElementSnapshot> texts, MacPoints points)
+    private static ScreenRect? PitchFrame(List<UiaElementSnapshot> pitchRow) =>
+        pitchRow.Count == 0 ? null : pitchRow.Skip(1).Aggregate(pitchRow[0].Frame, (union, text) => union.Union(text.Frame));
+
+    private static List<UiaElementSnapshot> PitchRow(ScreenRect jog, List<UiaElementSnapshot> texts, MacPoints points)
     {
         var near = texts.Where(text => Math.Abs(text.Frame.MinY - jog.MaxY) <= points[3] && text.Frame.Height <= points[16]
             && text.Frame.MinX >= jog.MinX - points[20] && text.Frame.MinX <= jog.MaxX + points[20]).ToList();
         var range = near.FirstOrDefault(text => HasHelpPrefix(text, TempoRangeHelpPrefix))
             ?? near.FirstOrDefault(text => (text.Value ?? "").StartsWith('±'));
-        if ((range ?? near.FirstOrDefault()) is not { } first) return null;
+        if ((range ?? near.FirstOrDefault()) is not { } first) return [];
         var rowTop = first.Frame.MinY;
         var row = near.Where(text => Math.Abs(text.Frame.MinY - rowTop) <= points[1]);
-        var pitch = row.Where(text => text != range && text.Frame.MaxX <= (range?.Frame.MinX ?? double.PositiveInfinity) + points[1]).ToList();
-        if (pitch.Count == 0) return null;
-        return pitch.Skip(1).Aggregate(pitch[0].Frame, (union, text) => union.Union(text.Frame));
+        return row.Where(text => text != range && text.Frame.MaxX <= (range?.Frame.MinX ?? double.PositiveInfinity) + points[1]).ToList();
     }
 
     private static double? Time(Regex pattern, List<UiaElementSnapshot> row, MacPoints points)

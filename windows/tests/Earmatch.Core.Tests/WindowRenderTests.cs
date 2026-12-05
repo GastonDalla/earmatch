@@ -101,10 +101,29 @@ public class WindowRenderShotTests
     [Fact]
     public void OneRenderPerPanePlusTheFourDeckLiveView()
     {
-        Assert.Equal(["live.png", "overlay.png", "practice.png", "setup.png", "live-4deck.png"], WindowRenderShot.All.Select(shot => shot.FileName));
-        Assert.Equal([MainWindowPane.Live, MainWindowPane.Overlay, MainWindowPane.Practice, MainWindowPane.Setup, MainWindowPane.Live],
+        Assert.Equal(["live.png", "overlay.png", "practice.png", "setup.png", "live-4deck.png", "practice-random-tempo.png"],
+            WindowRenderShot.All.Select(shot => shot.FileName));
+        Assert.Equal([MainWindowPane.Live, MainWindowPane.Overlay, MainWindowPane.Practice, MainWindowPane.Setup, MainWindowPane.Live, MainWindowPane.Practice],
             WindowRenderShot.All.Select(shot => shot.Pane));
-        Assert.Equal([2, 2, 2, 2, 4], WindowRenderShot.All.Select(shot => shot.DeckCount));
+        Assert.Equal([2, 2, 2, 2, 4, 2], WindowRenderShot.All.Select(shot => shot.DeckCount));
+        Assert.Equal([false, false, false, false, false, true], WindowRenderShot.All.Select(shot => shot.ShowsRandomTempo));
+    }
+
+    [Fact]
+    public void TheRandomTempoRenderTurnsItOnWithWeeklyProgressAndNoLiveMix()
+    {
+        var plain = WindowRenderShot.All[0];
+        var randomTempo = WindowRenderShot.All[5];
+
+        Assert.Equal(WindowRenderSample.Settings, plain.Settings);
+        Assert.Equal(WindowRenderSample.PracticeLive, plain.PracticeLive);
+        Assert.Null(plain.TempoPrompt);
+        Assert.True(randomTempo.Settings.IsRandomTempoEnabled);
+        Assert.Equal(PracticeProgressPeriod.Weeks, randomTempo.Settings.ProgressPeriod);
+        Assert.Equal(WindowRenderSample.Settings with { IsRandomTempoEnabled = true, ProgressPeriod = PracticeProgressPeriod.Weeks }, randomTempo.Settings);
+        Assert.Null(randomTempo.PracticeLive);
+        Assert.Equal(new RandomTempoPrompt(1, RandomTempoStep.LittleFaster), randomTempo.TempoPrompt);
+        Assert.Equal(new RandomTempoPrompt(1, RandomTempoStep.LittleFaster), WindowRenderSample.TempoPrompt);
     }
 
     [Fact]
@@ -175,7 +194,7 @@ public class WindowRenderSampleTests
     public void TheSamplePracticeHistoryEndsTodayWithAReplayOfTheLastMix()
     {
         var zone = TimeZoneInfo.Local;
-        var overview = WindowRenderSample.PracticeOverview(Now, zone);
+        var overview = WindowRenderSample.PracticeOverview(Now, zone, DayOfWeek.Monday);
         var mix = Assert.IsType<PracticeMix>(overview.LastMix);
         var trace = Assert.IsType<PracticeTrace>(overview.LastTrace);
         Assert.Equal(mix.Id, trace.MixID);
@@ -184,6 +203,8 @@ public class WindowRenderSampleTests
         Assert.True(overview.Days.Count >= 7);
         Assert.True(overview.MixCount >= overview.Days.Count);
         Assert.Equal(TimeZoneInfo.ConvertTime(Now, zone).Date, TimeZoneInfo.ConvertTime(overview.Days[^1].Day, zone).Date);
+        Assert.True(overview.Weeks.Count >= 2);
+        Assert.Equal(PracticeProgress.StartOfWeek(Now, zone, DayOfWeek.Monday), overview.Weeks[^1].Day);
         Assert.True(mix.EndedAt <= Now);
     }
 
@@ -191,7 +212,7 @@ public class WindowRenderSampleTests
     public void TheSamplePracticeHistoryIsTheSameEveryRun()
     {
         var zone = TimeZoneInfo.Local;
-        Assert.Equal(WindowRenderSample.PracticeOverview(Now, zone), WindowRenderSample.PracticeOverview(Now, zone));
+        Assert.Equal(WindowRenderSample.PracticeOverview(Now, zone, DayOfWeek.Monday), WindowRenderSample.PracticeOverview(Now, zone, DayOfWeek.Monday));
     }
 
     [Fact]

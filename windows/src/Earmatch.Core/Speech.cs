@@ -69,6 +69,25 @@ public static class PracticeSpeech
         return string.Join(", ", parts);
     }
 
+    public static string Tempo(RandomTempoPrompt prompt) =>
+        $"{PracticeText.RandomTempoDeck(prompt.Deck)}. {PracticeText.TempoStep(prompt.Step)}. {PracticeText.TempoCaption(prompt.Step)}";
+
+    public static string Progress(IEnumerable<(string Label, double? Milliseconds)> periods, PracticeProgressPeriod period)
+    {
+        var title = period == PracticeProgressPeriod.Weeks ? L10n.Text("Median phase error per week") : L10n.Text("Median phase error per day");
+        var entries = periods.Select(entry =>
+            entry.Milliseconds is { } error ? $"{entry.Label}, {PracticeText.Milliseconds(error)}" : L10n.Format("%@, no phase error", entry.Label));
+        return $"{title}: {string.Join("; ", entries)}";
+    }
+
+    public static string MatchProgress(IEnumerable<(string Label, double? Seconds)> periods, PracticeProgressPeriod period)
+    {
+        var title = period == PracticeProgressPeriod.Weeks ? L10n.Text("Median time to match per week") : L10n.Text("Median time to match per day");
+        var entries = periods.Select(entry =>
+            entry.Seconds is { } seconds ? $"{entry.Label}, {Duration(seconds)}" : L10n.Format("%@, tempos not matched", entry.Label));
+        return $"{title}: {string.Join("; ", entries)}";
+    }
+
     public static string ReplayValue(double seconds, double? error) =>
         error is { } value ? $"{PracticeText.Duration(seconds)}, {Error(value)}" : PracticeText.Duration(seconds);
 

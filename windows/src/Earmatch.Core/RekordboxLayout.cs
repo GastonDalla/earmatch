@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+
 namespace Earmatch.Core;
 
 public enum RekordboxMode
@@ -78,7 +81,7 @@ public sealed record DeckLayout
 {
     public DeckLayout(int number, string? title, double? bpm, ScreenRect? headerBPMFrame, ScreenRect? jogBPMFrame, ScreenRect? pitchFrame,
         ScreenRect masterButtonFrame, WaveformStrip? strip, ScreenRect? overviewFrame, string? barsText = null, double? elapsedSeconds = null,
-        double? remainingSeconds = null)
+        double? remainingSeconds = null, double? pitchPercent = null, ScreenRect? pitchValueFrame = null)
     {
         Number = number;
         Title = title;
@@ -92,6 +95,8 @@ public sealed record DeckLayout
         BarsText = barsText;
         ElapsedSeconds = elapsedSeconds;
         RemainingSeconds = remainingSeconds;
+        PitchPercent = pitchPercent;
+        PitchValueFrame = pitchValueFrame;
     }
 
     public int Number { get; init; }
@@ -106,11 +111,13 @@ public sealed record DeckLayout
     public string? BarsText { get; set; }
     public double? ElapsedSeconds { get; set; }
     public double? RemainingSeconds { get; set; }
+    public double? PitchPercent { get; set; }
+    public ScreenRect? PitchValueFrame { get; init; }
 
     public ScreenRect? WaveformStrip => Strip?.Frame;
 }
 
-public sealed class RekordboxLayout : IEquatable<RekordboxLayout>
+public sealed partial class RekordboxLayout : IEquatable<RekordboxLayout>
 {
     public RekordboxLayout(RekordboxMode mode, string? layoutName, ScreenRect? stackedWaveform, IEnumerable<DeckLayout> decks, double scale = 1)
     {
@@ -159,6 +166,40 @@ public sealed class RekordboxLayout : IEquatable<RekordboxLayout>
             if (texts.TryGetValue(deck.Number, out var text)) deck.BPM = BPMDisplayFormatter.Parse(text);
         }
     }
+
+    public Dictionary<int, int> PitchElementIndices(RekordboxWindowSnapshot snapshot)
+    {
+        var indices = new Dictionary<int, int>();
+        foreach (var deck in Decks)
+        {
+            if (deck.PitchValueFrame is not { } frame) continue;
+            for (var index = 0; index < snapshot.Elements.Count; index++)
+            {
+                var element = snapshot.Elements[index];
+                if (element.ControlType != UiaControlType.Text || element.Frame != frame || ParsePitch(element.Value ?? "") is null) continue;
+                indices[deck.Number] = index;
+                break;
+            }
+        }
+        return indices;
+    }
+
+    public void ApplyLivePitch(IReadOnlyDictionary<int, string> texts)
+    {
+        foreach (var deck in Decks)
+        {
+            if (texts.TryGetValue(deck.Number, out var text)) deck.PitchPercent = ParsePitch(text);
+        }
+    }
+
+    public static double? ParsePitch(string text)
+    {
+        var trimmed = Text.TrimWhitespaces(text).Replace(',', '.');
+        return PitchPattern().IsMatch(trimmed) ? double.Parse(trimmed, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture) : null;
+    }
+
+    [GeneratedRegex(@"^[+-]?[0-9]{1,3}(\.[0-9]{1,2})?$")]
+    private static partial Regex PitchPattern();
 
     public bool Equals(RekordboxLayout? other) =>
         other is not null && Mode == other.Mode && LayoutName == other.LayoutName && StackedWaveform == other.StackedWaveform

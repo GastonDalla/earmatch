@@ -38,7 +38,7 @@ public sealed class MainWindowStateTests : IDisposable
 
     static MainWindowState Sample(LiveDecksSnapshot decks, OverlaySettings? settings = null) =>
         new(settings ?? WindowRenderSample.Settings, MainWindowPane.Live, WindowRenderSample.StatusContext(2), decks,
-            PracticeOverview.Empty, null, DateTimeOffset.UnixEpoch);
+            PracticeOverview.Empty, null, null, DateTimeOffset.UnixEpoch);
 
     [Fact]
     public void ItOpensOnTheRememberedPaneLanguageAndSettings()
@@ -294,13 +294,44 @@ public sealed class MainWindowStateTests : IDisposable
         var live = new PracticeLiveStatus(1, 2, 3.5, 2.5, null, 0.4, null, null);
         var overview = new PracticeOverview(null, null, 3, []);
 
-        state.ApplyPractice(overview, live);
-        state.ApplyPractice(overview, live);
+        state.ApplyPractice(overview, live, null);
+        state.ApplyPractice(overview, live, null);
 
         Assert.Equal(1, changes);
         Assert.Equal(3, state.PracticeOverview.MixCount);
         Assert.True(state.IsMixing);
-        state.ApplyPractice(overview, null);
+        state.ApplyPractice(overview, null, null);
+        Assert.False(state.IsMixing);
+    }
+
+    [Fact]
+    public void TheTempoPromptFollowsTheTrainer()
+    {
+        var state = new MainWindowState(new SettingsStore(FilePath), RunNow);
+        var changes = 0;
+        state.Changed += () => changes++;
+        var prompt = new RandomTempoPrompt(2, RandomTempoStep.Slower);
+
+        state.ApplyPractice(PracticeOverview.Empty, null, prompt);
+        state.ApplyPractice(PracticeOverview.Empty, null, prompt);
+
+        Assert.Equal(1, changes);
+        Assert.Equal(prompt, state.TempoPrompt);
+        state.ApplyPractice(PracticeOverview.Empty, null, prompt with { Step = RandomTempoStep.There });
+        Assert.Equal(2, changes);
+        state.ApplyPractice(PracticeOverview.Empty, null, null);
+        Assert.Null(state.TempoPrompt);
+        Assert.Equal(3, changes);
+    }
+
+    [Fact]
+    public void ASampleWindowShowsItsTempoPrompt()
+    {
+        var prompt = new RandomTempoPrompt(1, RandomTempoStep.LittleFaster);
+        var state = new MainWindowState(new OverlaySettings(), MainWindowPane.Practice, WindowRenderSample.StatusContext(2), WindowRenderSample.Decks(2),
+            PracticeOverview.Empty, null, prompt, DateTimeOffset.UnixEpoch);
+
+        Assert.Equal(prompt, state.TempoPrompt);
         Assert.False(state.IsMixing);
     }
 }

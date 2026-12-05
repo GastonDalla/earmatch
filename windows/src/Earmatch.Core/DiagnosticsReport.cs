@@ -37,6 +37,7 @@ public sealed record DiagnosticsReport(
             $"Full blind mode: {OnOff(settings.IsBlindModeEnabled)}",
             $"Booth: {BoothPreset.Selected(settings)?.DisplayName ?? "custom"}",
             $"Mix trainer: {OnOff(settings.IsMixTrainerEnabled)}",
+            $"Random tempo: {OnOff(settings.IsRandomTempoEnabled)}",
         ]);
         var extra = Core.Text.TrimWhitespacesAndNewlines(Extra);
         if (extra.Length > 0) lines.AddRange(["", extra]);

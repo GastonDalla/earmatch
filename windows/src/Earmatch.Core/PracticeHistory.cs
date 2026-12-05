@@ -29,9 +29,16 @@ public sealed record PracticeDay(DateTimeOffset Day, int MixCount, double? Media
 public static class PracticeProgress
 {
     public const int DayLimit = 14;
+    public const int WeekLimit = 12;
 
     public static ValueList<PracticeDay> Days(IReadOnlyList<PracticeMix> mixes, TimeZoneInfo zone, int limit = DayLimit) =>
-        mixes.GroupBy(mix => StartOfDay(mix.EndedAt, zone))
+        Periods(mixes, limit, moment => StartOfDay(moment, zone));
+
+    public static ValueList<PracticeDay> Weeks(IReadOnlyList<PracticeMix> mixes, TimeZoneInfo zone, DayOfWeek firstDayOfWeek, int limit = WeekLimit) =>
+        Periods(mixes, limit, moment => StartOfWeek(moment, zone, firstDayOfWeek));
+
+    private static ValueList<PracticeDay> Periods(IReadOnlyList<PracticeMix> mixes, int limit, Func<DateTimeOffset, DateTimeOffset> start) =>
+        mixes.GroupBy(mix => start(mix.EndedAt))
             .OrderBy(group => group.Key)
             .TakeLast(limit)
             .Select(group => new PracticeDay(group.Key, group.Count(),
@@ -39,11 +46,16 @@ public static class PracticeProgress
                 Median(group.Select(mix => mix.SecondsToMatch))))
             .ToValueList();
 
-    public static DateTimeOffset StartOfDay(DateTimeOffset moment, TimeZoneInfo zone)
+    public static DateTimeOffset StartOfDay(DateTimeOffset moment, TimeZoneInfo zone) => LocalMidnight(TimeZoneInfo.ConvertTime(moment, zone).DateTime.Date, zone);
+
+    public static DateTimeOffset StartOfWeek(DateTimeOffset moment, TimeZoneInfo zone, DayOfWeek firstDayOfWeek)
     {
         var local = TimeZoneInfo.ConvertTime(moment, zone).DateTime.Date;
-        return new DateTimeOffset(local, zone.GetUtcOffset(local));
+        var daysIntoWeek = ((int)local.DayOfWeek - (int)firstDayOfWeek + 7) % 7;
+        return LocalMidnight(local.AddDays(-daysIntoWeek), zone);
     }
+
+    private static DateTimeOffset LocalMidnight(DateTime date, TimeZoneInfo zone) => new(date, zone.GetUtcOffset(date));
 
     internal static double? Median(IEnumerable<double?> values)
     {
@@ -58,6 +70,13 @@ public sealed record PracticeOverview(PracticeMix? LastMix, PracticeTrace? LastT
 {
     public static PracticeOverview Empty { get; } = new(null, null, 0, []);
 
-    public static PracticeOverview From(PracticeHistory history, TimeZoneInfo zone) =>
-        new(history.Mixes.Count > 0 ? history.Mixes[^1] : null, history.LastTrace, history.Mixes.Count, PracticeProgress.Days(history.Mixes, zone));
+    public ValueList<PracticeDay> Weeks { get; init; } = [];
+
+    public ValueList<PracticeDay> Progress(PracticeProgressPeriod period) => period == PracticeProgressPeriod.Weeks ? Weeks : Days;
+
+    public static PracticeOverview From(PracticeHistory history, TimeZoneInfo zone, DayOfWeek firstDayOfWeek) =>
+        new(history.Mixes.Count > 0 ? history.Mixes[^1] : null, history.LastTrace, history.Mixes.Count, PracticeProgress.Days(history.Mixes, zone))
+        {
+            Weeks = PracticeProgress.Weeks(history.Mixes, zone, firstDayOfWeek),
+        };
 }

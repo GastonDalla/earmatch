@@ -186,6 +186,69 @@ public class RekordboxLayoutTests
     }
 
     [Fact]
+    public void EachDeckReadsItsPitchAndFollowsTheLivePitchText()
+    {
+        var snapshot = Snapshot(TwoDeckHorizontal);
+        var layout = RekordboxLayout.Locate(snapshot);
+        var indices = layout.PitchElementIndices(snapshot);
+
+        Assert.Equal([0.0, 0.0], layout.Decks.Select(deck => deck.PitchPercent));
+        Assert.Equal([Rect(738, 760, 52, 22), Rect(1182, 760, 52, 22)], layout.Decks.Select(deck => deck.PitchValueFrame));
+        Assert.Equal([1, 2], indices.Keys.Order());
+        Assert.Equal(" 0.0", snapshot.Elements[indices[1]].Value);
+        Assert.Equal(" 0.0", snapshot.Elements[indices[2]].Value);
+
+        layout.ApplyLivePitch(new Dictionary<int, string> { [1] = "+3.42", [2] = "-1.5" });
+        Assert.Equal([3.42, -1.5], layout.Decks.Select(deck => deck.PitchPercent));
+
+        layout.ApplyLivePitch(new Dictionary<int, string> { [2] = "" });
+        Assert.Equal([3.42, null], layout.Decks.Select(deck => deck.PitchPercent));
+    }
+
+    [Theory]
+    [InlineData("uia-7.2.19-perf-2deck-vertical.json")]
+    [InlineData("uia-7.2.19-perf-4deck-horizontal.json")]
+    [InlineData("uia-7.2.19-perf-4deck-vertical.json")]
+    public void EveryLayoutReadsThePitchOfEachDeckWithAJog(string fixture)
+    {
+        var layout = Layout(fixture);
+
+        Assert.All(layout.Decks, deck => Assert.True(deck.JogBPMFrame is null || deck.PitchPercent is not null, $"deck {deck.Number}"));
+        Assert.Contains(layout.Decks, deck => deck.PitchPercent == 0);
+    }
+
+    [Fact]
+    public void ADeckWithoutAPitchTextHasNoPitch()
+    {
+        var snapshot = Snapshot(TwoDeckHorizontal).Removing(element => element.Value == " 0.0" && element.Frame.MinX < 1000);
+
+        var layout = RekordboxLayout.Locate(snapshot);
+
+        Assert.Null(layout.Decks[0].PitchPercent);
+        Assert.Null(layout.Decks[0].PitchValueFrame);
+        Assert.Equal(0, layout.Decks[1].PitchPercent);
+        Assert.Equal([2], layout.PitchElementIndices(snapshot).Keys);
+    }
+
+    [Theory]
+    [InlineData(" 0.0", 0.0)]
+    [InlineData("+3.42", 3.42)]
+    [InlineData("-1.05", -1.05)]
+    [InlineData("+12.5", 12.5)]
+    [InlineData("-0,5", -0.5)]
+    [InlineData("16", 16.0)]
+    public void PitchTextParses(string text, double percent) => Assert.Equal(percent, RekordboxLayout.ParsePitch(text));
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("%")]
+    [InlineData("±6")]
+    [InlineData("WIDE")]
+    [InlineData("1.2.3")]
+    [InlineData("+")]
+    public void OtherTextIsNoPitch(string text) => Assert.Null(RekordboxLayout.ParsePitch(text));
+
+    [Fact]
     public void TheWaveformIsFoundFromTheZoomResetButtonBecauseWindowsHasNoCaptureOrMatchingButton()
     {
         var snapshot = Snapshot(TwoDeckHorizontal);

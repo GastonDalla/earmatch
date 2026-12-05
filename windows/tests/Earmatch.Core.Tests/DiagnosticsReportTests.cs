@@ -29,7 +29,8 @@ public class DiagnosticsReportTests
             "Counter: Bar position (rekordbox)",
             "Full blind mode: off",
             "Booth: custom",
-            "Mix trainer: on") + "\n", text);
+            "Mix trainer: on",
+            "Random tempo: off") + "\n", text);
     }
 
     [Fact]
@@ -37,7 +38,7 @@ public class DiagnosticsReportTests
     {
         var text = (Report with { RekordboxVersion = "7.2.19", Extra = "  capture: running \n" }).Text;
         Assert.Contains("rekordbox: 7.2.19\n", text);
-        Assert.EndsWith("Mix trainer: on\n\ncapture: running\n", text);
+        Assert.EndsWith("Mix trainer: on\nRandom tempo: off\n\ncapture: running\n", text);
     }
 
     [Fact]

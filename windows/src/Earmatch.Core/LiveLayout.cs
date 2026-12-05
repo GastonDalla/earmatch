@@ -5,6 +5,7 @@ namespace Earmatch.Core;
 public sealed partial class LiveLayout
 {
     private readonly Dictionary<int, int> _headerBPMs;
+    private readonly Dictionary<int, int> _pitches;
     private readonly HashSet<int> _times;
     private readonly List<UiaElementSnapshot> _timeElements;
     private RekordboxLayout _timeLayout;
@@ -14,10 +15,11 @@ public sealed partial class LiveLayout
         Snapshot = snapshot;
         Layout = RekordboxLayout.Locate(snapshot);
         _headerBPMs = Layout.HeaderBPMElementIndices(snapshot);
+        _pitches = Layout.PitchElementIndices(snapshot);
         _times = TimeElementIndices(snapshot, Layout);
         _timeElements = snapshot.Elements.ToList();
         _timeLayout = Layout;
-        WatchedElements = _headerBPMs.Values.Concat(_times).Distinct().Order().ToList();
+        WatchedElements = _headerBPMs.Values.Concat(_times).Concat(_pitches.Values).Distinct().Order().ToList();
     }
 
     public RekordboxWindowSnapshot Snapshot { get; }
@@ -44,10 +46,14 @@ public sealed partial class LiveLayout
             var bpm = _headerBPMs.TryGetValue(deck.Number, out var header) && values.TryGetValue(header, out var text)
                 ? BPMDisplayFormatter.Parse(text)
                 : deck.BPM;
+            var pitch = _pitches.TryGetValue(deck.Number, out var pitchIndex) && values.TryGetValue(pitchIndex, out var pitchText)
+                ? RekordboxLayout.ParsePitch(pitchText)
+                : deck.PitchPercent;
             var times = _timeLayout.Decks.FirstOrDefault(located => located.Number == deck.Number);
             return deck with
             {
                 BPM = bpm,
+                PitchPercent = pitch,
                 ElapsedSeconds = times is null ? deck.ElapsedSeconds : times.ElapsedSeconds,
                 RemainingSeconds = times is null ? deck.RemainingSeconds : times.RemainingSeconds,
             };

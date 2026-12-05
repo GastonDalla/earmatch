@@ -1,7 +1,7 @@
 namespace Earmatch.Core;
 
 public sealed record LiveDeckSnapshot(int Number, string? Title, bool IsMaster, PhaseMeterDisplay? Meter, double? PhaseInBar = null,
-    double BeatsPerSecond = 0)
+    double BeatsPerSecond = 0, double? PitchPercent = null)
 {
     public bool IsPlaying => BeatsPerSecond > 0.05;
 }

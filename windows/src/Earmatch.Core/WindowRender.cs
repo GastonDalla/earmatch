@@ -81,7 +81,7 @@ public sealed record WindowRenderRequest(string Directory, WindowSize Size)
         int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out value);
 }
 
-public sealed record WindowRenderShot(string FileName, MainWindowPane Pane, int DeckCount)
+public sealed record WindowRenderShot(string FileName, MainWindowPane Pane, int DeckCount, bool ShowsRandomTempo = false)
 {
     public const double Scale = 2;
 
@@ -92,5 +92,14 @@ public sealed record WindowRenderShot(string FileName, MainWindowPane Pane, int 
         new("practice.png", MainWindowPane.Practice, 2),
         new("setup.png", MainWindowPane.Setup, 2),
         new("live-4deck.png", MainWindowPane.Live, 4),
+        new("practice-random-tempo.png", MainWindowPane.Practice, 2, ShowsRandomTempo: true),
     ];
+
+    public OverlaySettings Settings => ShowsRandomTempo
+        ? WindowRenderSample.Settings with { IsRandomTempoEnabled = true, ProgressPeriod = PracticeProgressPeriod.Weeks }
+        : WindowRenderSample.Settings;
+
+    public PracticeLiveStatus? PracticeLive => ShowsRandomTempo ? null : WindowRenderSample.PracticeLive;
+
+    public RandomTempoPrompt? TempoPrompt => ShowsRandomTempo ? WindowRenderSample.TempoPrompt : null;
 }

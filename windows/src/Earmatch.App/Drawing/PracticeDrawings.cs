@@ -151,12 +151,32 @@ public sealed class PracticeTraceView : FrameworkElement
     }
 }
 
+public enum PracticeProgressKind
+{
+    PhaseError,
+    TimeToMatch,
+}
+
 public sealed class PracticeProgressView : FrameworkElement
 {
+    public const double MinimumMatchChartSeconds = 10;
+
     private static readonly Pen Threshold = new(WindowTheme.Solid(WindowTheme.DeckColor, 0.45), 1) { DashStyle = new DashStyle([3, 3], 0) };
     private static readonly Brush DeckFaded = WindowTheme.Solid(WindowTheme.DeckColor, 0.55);
+    private static readonly Brush AccentFaded = WindowTheme.Solid(WindowTheme.AccentColor, 0.45);
 
     private IReadOnlyList<double?> _values = [];
+    private PracticeProgressKind _kind;
+
+    public PracticeProgressKind Kind
+    {
+        get => _kind;
+        set
+        {
+            _kind = value;
+            InvalidateVisual();
+        }
+    }
 
     public IReadOnlyList<double?> Values
     {
@@ -171,15 +191,19 @@ public sealed class PracticeProgressView : FrameworkElement
     {
         if (_values.Count == 0) return;
         double width = ActualWidth, height = ActualHeight;
-        var top = Math.Max(_values.OfType<double>().DefaultIfEmpty(0).Max(), PracticeErrorMeter.InPhase * 2) * 1.1;
+        var floor = _kind == PracticeProgressKind.PhaseError ? PracticeErrorMeter.InPhase * 2 : MinimumMatchChartSeconds;
+        var top = Math.Max(_values.OfType<double>().DefaultIfEmpty(0).Max(), floor) * 1.1;
         var slots = Math.Max(_values.Count, 7);
         var slot = width / slots;
         var barWidth = Math.Min(slot * 0.62, 18);
         var origin = width - _values.Count * slot;
-        double Y(double milliseconds) => height - milliseconds / top * height;
+        double Y(double value) => height - value / top * height;
 
-        var threshold = Y(PracticeErrorMeter.InPhase);
-        context.DrawLine(Threshold, new Point(0, threshold), new Point(width, threshold));
+        if (_kind == PracticeProgressKind.PhaseError)
+        {
+            var threshold = Y(PracticeErrorMeter.InPhase);
+            context.DrawLine(Threshold, new Point(0, threshold), new Point(width, threshold));
+        }
         context.DrawRectangle(WindowTheme.Hairline, null, new Rect(0, height - 1, width, 1));
         for (var index = 0; index < _values.Count; index++)
         {
@@ -190,11 +214,16 @@ public sealed class PracticeProgressView : FrameworkElement
                 continue;
             }
             var barHeight = Math.Max(height - Y(value), 3);
-            var isLatest = index == _values.Count - 1;
-            var brush = value <= PracticeErrorMeter.InPhase
-                ? isLatest ? WindowTheme.Deck : DeckFaded
-                : isLatest ? WindowTheme.Master : WindowTheme.MasterDim;
+            var brush = BrushFor(value, isLatest: index == _values.Count - 1);
             context.DrawRoundedRectangle(brush, null, new Rect(centre - barWidth / 2, height - barHeight, barWidth, barHeight), 3, 3);
         }
+    }
+
+    private Brush BrushFor(double value, bool isLatest)
+    {
+        if (_kind == PracticeProgressKind.TimeToMatch) return isLatest ? WindowTheme.Accent : AccentFaded;
+        return value <= PracticeErrorMeter.InPhase
+            ? isLatest ? WindowTheme.Deck : DeckFaded
+            : isLatest ? WindowTheme.Master : WindowTheme.MasterDim;
     }
 }
