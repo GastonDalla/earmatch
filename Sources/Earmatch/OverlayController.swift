@@ -418,7 +418,8 @@ final class OverlayController {
             return LiveDeckSnapshot(number: deck.number, title: deck.title, isMaster: master == deck.number,
                                     meter: meterDisplays[deck.number],
                                     phaseInBar: predictor?.predictedPhase(at: now),
-                                    beatsPerSecond: predictor?.beatsPerSecond ?? 0)
+                                    beatsPerSecond: predictor?.beatsPerSecond ?? 0,
+                                    pitchPercent: deck.pitchPercent)
         }
         isLiveFeedSending = true
         onLiveUpdate(LiveDecksSnapshot(decks: decks, framesPerSecond: stats.framesPerSecond,

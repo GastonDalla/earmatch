@@ -14,15 +14,23 @@ struct PracticePane: View {
                     OptionSwitchRow(title: OptionText.mixTrainerTitle,
                                     subtitle: OptionText.mixTrainerSubtitle,
                                     isOn: model.binding(\.isMixTrainerEnabled))
+                    Rectangle().fill(WindowTheme.hairline).frame(height: 1)
+                    OptionSwitchRow(title: OptionText.randomTempoTitle,
+                                    subtitle: OptionText.randomTempoSubtitle,
+                                    isOn: model.binding(\.isRandomTempoEnabled))
+                        .disabled(!model.settings.isMixTrainerEnabled)
+                        .opacity(model.settings.isMixTrainerEnabled ? 1 : 0.45)
                 }
-                PracticeSessionCard(practice: practice)
+                PracticeSessionCard(practice: practice, settings: model.settings)
             } trailing: {
                 if let mix = overview.lastMix {
                     if let trace = overview.lastTrace, trace.mixID == mix.id, !trace.samples.isEmpty {
                         PaneCard { PracticeReplayView(trace: trace, traceHeight: 76) }
                     }
                     if !overview.days.isEmpty {
-                        PaneCard { PracticeProgressChart(days: overview.days, chartHeight: 76) }
+                        PaneCard {
+                            PracticeProgressChart(overview: overview, period: model.binding(\.progressPeriod), chartHeight: 52)
+                        }
                     }
                 } else {
                     PracticeEmptyHistory()
@@ -37,6 +45,7 @@ struct PracticePane: View {
 
 private struct PracticeSessionCard: View {
     let practice: PracticeController
+    let settings: OverlaySettings
 
     var body: some View {
         PaneCard {
@@ -49,7 +58,7 @@ private struct PracticeSessionCard: View {
                     .font(TypeScale.caption)
                     .foregroundStyle(WindowTheme.secondaryText)
             }
-            PracticeLiveSection(practice: practice)
+            PracticeLiveSection(practice: practice, settings: settings)
             if let mix = practice.overview.lastMix {
                 Rectangle().fill(WindowTheme.hairline).frame(height: 1)
                 PracticeSummaryView(mix: mix)

@@ -5,17 +5,19 @@ public struct LiveDeckSnapshot: Equatable, Sendable {
     public var meter: PhaseMeterDisplay?
     public var phaseInBar: Double?
     public var beatsPerSecond: Double
+    public var pitchPercent: Double?
 
     public var isPlaying: Bool { beatsPerSecond > 0.05 }
 
     public init(number: Int, title: String?, isMaster: Bool, meter: PhaseMeterDisplay?,
-                phaseInBar: Double? = nil, beatsPerSecond: Double = 0) {
+                phaseInBar: Double? = nil, beatsPerSecond: Double = 0, pitchPercent: Double? = nil) {
         self.number = number
         self.title = title
         self.isMaster = isMaster
         self.meter = meter
         self.phaseInBar = phaseInBar
         self.beatsPerSecond = beatsPerSecond
+        self.pitchPercent = pitchPercent
     }
 }
 

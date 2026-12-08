@@ -16,7 +16,8 @@
 
 - **Hides what you would match by eye:** the decimals of the jog BPM (or all of it) and the stacked waveforms, split per deck or hidden.
 - **Adds a Pioneer-style phase meter** when you want a check: CDJ-2000NXS boxes, the NXS2 line, or the CDJ-3000 meter or waveform, with a bar counter or a cue countdown.
-- **Times every mix** with the mix trainer and keeps your practice history.
+- **Times every mix** with the mix trainer, measuring the phase error across the whole blend, and keeps your practice history with your progress by day or by week (phase error and time to match).
+- **Random tempo:** before each mix, guides the playing deck to a hidden pitch (only "faster", "slower" or "there"), so you cannot just set both faders to the same number.
 - **Peek:** hold a key to see rekordbox unchanged.
 
 Earmatch only reads rekordbox. It never clicks, types into or controls it.

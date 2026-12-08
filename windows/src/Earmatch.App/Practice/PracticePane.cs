@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -12,32 +13,67 @@ namespace Earmatch.App.Practice;
 
 public sealed class PracticePane : PaneView
 {
+    private const double ChartHeight = 52;
+
     private readonly Grid _columns;
     private readonly AccentSwitch _trainer;
+    private readonly Grid _randomTempoRow;
+    private readonly AccentSwitch _randomTempo;
+    private readonly SegmentedPicker<PracticeProgressPeriod> _period;
     private readonly ContentControl _session = new() { Focusable = false };
     private readonly ContentControl _history = new() { Focusable = false, VerticalContentAlignment = VerticalAlignment.Stretch };
-    private string _key = "";
+    private readonly ContentControl _progressRows = new() { Focusable = false };
+    private string _sessionKey = "";
+    private string _historyKey = "";
+    private string _progressKey = "";
 
     public PracticePane(MainWindowModel model) : base(model, MainWindowPane.Practice.Title)
     {
         var (trainerRow, trainer) = Parts.SwitchRow(OptionText.MixTrainerTitle, OptionText.MixTrainerSubtitle);
         _trainer = trainer;
         _trainer.Toggled += on => Model.Update((ref OverlaySettings settings) => settings.IsMixTrainerEnabled = on);
-        _columns = Columns(Column(PaneCard.Make(null, null, trainerRow), _session), _history);
+        (_randomTempoRow, _randomTempo) = Parts.SwitchRow(OptionText.RandomTempoTitle, OptionText.RandomTempoSubtitle);
+        _randomTempo.Toggled += on => Model.Update((ref OverlaySettings settings) => settings.IsRandomTempoEnabled = on);
+        _period = new SegmentedPicker<PracticeProgressPeriod>(PracticeText.ProgressPeriodTitle,
+            PracticeProgressPeriod.AllCases.Select(value => (PracticeText.Period(value), value)).ToList(), PracticeText.PeriodExplanation,
+            model.Settings.ProgressPeriod) { Width = 176 };
+        _period.SelectionChanged += value => Model.Update((ref OverlaySettings settings) => settings.ProgressPeriod = value);
+        _columns = Columns(Column(PaneCard.Make(null, null, trainerRow, Ui.Divider(), _randomTempoRow), _session), _history);
         SetContent(_columns);
         Refresh();
     }
 
+    private RandomTempoPrompt? TempoPrompt =>
+        Model.Settings.IsMixTrainerEnabled && Model.Settings.IsRandomTempoEnabled ? Model.TempoPrompt : null;
+
+    private bool IsPitchHidden => Model.Settings.IsEnabled && Model.Settings.IsBlindModeEnabled;
+
     public override void Refresh()
     {
-        _trainer.IsOn = Model.Settings.IsMixTrainerEnabled;
-        _columns.Opacity = Model.Settings.IsEnabled ? 1 : 0.55;
+        var settings = Model.Settings;
+        _trainer.IsOn = settings.IsMixTrainerEnabled;
+        _randomTempo.IsOn = settings.IsRandomTempoEnabled;
+        _randomTempoRow.IsEnabled = settings.IsMixTrainerEnabled;
+        _randomTempoRow.Opacity = settings.IsMixTrainerEnabled ? 1 : 0.45;
+        _period.Selected = settings.ProgressPeriod;
+        _columns.Opacity = settings.IsEnabled ? 1 : 0.55;
         var overview = Model.PracticeOverview;
         var key = $"{overview.LastMix?.Id}:{overview.MixCount}:{Model.PracticeLive}";
-        if (key == _key) return;
-        _key = key;
-        _session.Content = SessionCard(overview);
-        _history.Content = History(overview);
+        var sessionKey = $"{key}:{TempoPrompt}:{IsPitchHidden}";
+        if (sessionKey != _sessionKey)
+        {
+            _sessionKey = sessionKey;
+            _session.Content = SessionCard(overview);
+        }
+        if (key != _historyKey)
+        {
+            _historyKey = key;
+            _history.Content = History(overview);
+        }
+        var progressKey = $"{key}:{settings.ProgressPeriod}";
+        if (progressKey == _progressKey) return;
+        _progressKey = progressKey;
+        _progressRows.Content = ProgressRows(overview, settings.ProgressPeriod);
     }
 
     private Border SessionCard(PracticeOverview overview)
@@ -45,7 +81,9 @@ public sealed class PracticePane : PaneView
         var title = Ui.Text(PracticeStrings.Title, TypeStyle.Headline, WindowTheme.PrimaryText);
         AutomationProperties.SetHeadingLevel(title, AutomationHeadingLevel.Level2);
         var heading = Ui.VStack(2, title, Ui.Text(PracticeStrings.Subtitle, TypeStyle.Caption, WindowTheme.SecondaryText));
-        UIElement live = Model.PracticeLive is { } status ? LiveMix(status) : Waiting();
+        UIElement live = Model.PracticeLive is { } status ? LiveMix(status)
+            : TempoPrompt is { } prompt ? TempoGuide(prompt, IsPitchHidden)
+            : Waiting();
         var line = Model.PracticeLive is { } mixing && Model.IsMixing
             ? new StatusLine(StatusTone.Live, PracticeText.StatusMixing(mixing.OutgoingDeck, mixing.IncomingDeck))
             : new StatusLine(StatusTone.Waiting, PracticeText.StatusWaiting(overview.MixCount));
@@ -120,6 +158,41 @@ public sealed class PracticePane : PaneView
         return row;
     }
 
+    private static FrameworkElement TempoGuide(RandomTempoPrompt prompt, bool isPitchHidden)
+    {
+        var (kind, colour) = prompt.Step switch
+        {
+            RandomTempoStep.Faster or RandomTempoStep.LittleFaster => (IconKind.HareFill, WindowTheme.WaitingColor),
+            RandomTempoStep.Slower or RandomTempoStep.LittleSlower => (IconKind.TortoiseFill, WindowTheme.WaitingColor),
+            RandomTempoStep.There => (IconKind.CheckCircleFill, WindowTheme.AccentColor),
+            _ => (IconKind.QuestionCircle, WindowTheme.WithOpacity(Colors.White, 0.42)),
+        };
+        var icon = new Border
+        {
+            Width = 30,
+            Height = 30,
+            CornerRadius = new CornerRadius(8),
+            Background = WindowTheme.Solid(colour, 0.12),
+            VerticalAlignment = VerticalAlignment.Top,
+            Child = new Icon(kind, 18, WindowTheme.Solid(colour), 1.8) { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+        };
+        var step = Ui.Text(PracticeText.TempoStep(prompt.Step), new TypeStyle(17, FontWeights.SemiBold),
+            prompt.Step == RandomTempoStep.There ? WindowTheme.Accent : WindowTheme.PrimaryText);
+        var texts = Ui.VStack(3,
+            Ui.Text(PracticeText.RandomTempoDeck(prompt.Deck), TypeStyle.Caption, WindowTheme.SecondaryText),
+            step,
+            Ui.Text(PracticeText.TempoCaption(prompt.Step), TypeStyle.Caption, WindowTheme.SecondaryText, wraps: true),
+            isPitchHidden ? null : Ui.Text(PracticeText.BlindModeHint, TypeStyle.Caption, WindowTheme.Waiting, wraps: true));
+        var row = new Grid();
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        row.Children.Add(icon);
+        texts.Margin = new Thickness(Spacing.Medium, 0, 0, 0);
+        Grid.SetColumn(texts, 1);
+        row.Children.Add(texts);
+        return new SpokenGroup(row, () => PracticeSpeech.Tempo(prompt));
+    }
+
     private FrameworkElement Summary(PracticeMix mix)
     {
         TextBlock Detail() => Ui.Text(PracticeText.LastMixDetail(mix, Model.Now, TimeZoneInfo.Local), TypeStyle.Status, WindowTheme.SecondaryText);
@@ -169,27 +242,47 @@ public sealed class PracticePane : PaneView
         if (overview.LastMix is not { } mix) return EmptyHistory();
         var cards = new List<UIElement>();
         if (overview.LastTrace is { } trace && trace.MixID == mix.Id && trace.Samples.Count > 0) cards.Add(PaneCard.Make(null, null, new PracticeReplay(trace, 76)));
-        if (overview.Days.Count > 0) cards.Add(PaneCard.Make(null, null, Progress(overview.Days)));
+        if (overview.Days.Count > 0) cards.Add(PaneCard.Make(null, null, Progress()));
         return Column([.. cards]);
     }
 
-    private FrameworkElement Progress(IReadOnlyList<PracticeDay> days)
+    private FrameworkElement Progress() =>
+        Ui.VStack(Spacing.Small, Ui.Row(Label(PracticeStrings.Progress), Detached(_period)), Detached(_progressRows));
+
+    private static T Detached<T>(T element) where T : FrameworkElement
     {
-        var measured = days.Select(day => day.MedianPhaseErrorMilliseconds).OfType<double>().ToList();
-        UIElement? trend = null;
+        if (element.Parent is Panel panel) panel.Children.Remove(element);
+        return element;
+    }
+
+    private UIElement? ProgressRows(PracticeOverview overview, PracticeProgressPeriod period)
+    {
+        var periods = overview.Progress(period);
+        if (periods.Count == 0) return null;
+        var firstDayOfWeek = CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek;
+        string PeriodName(DateTimeOffset start) => PracticeText.PeriodLabel(start, period, Model.Now, TimeZoneInfo.Local, firstDayOfWeek);
+        var errors = periods.Select(entry => entry.MedianPhaseErrorMilliseconds).ToList();
+        var matches = periods.Select(entry => entry.MedianSecondsToMatch).ToList();
+        var phaseError = new SpokenGroup(ProgressRow(PracticeText.PhaseErrorTitle, errors, PracticeText.Trend, PracticeProgressKind.PhaseError),
+            () => PracticeSpeech.Progress(periods.Select(entry => (PeriodName(entry.Day), entry.MedianPhaseErrorMilliseconds)), period));
+        var timeToMatch = new SpokenGroup(ProgressRow(PracticeText.TimeToMatchTitle, matches, PracticeText.DurationTrend, PracticeProgressKind.TimeToMatch),
+            () => PracticeSpeech.MatchProgress(periods.Select(entry => (PeriodName(entry.Day), entry.MedianSecondsToMatch)), period));
+        var footer = Footer(PeriodName(periods[0].Day), PracticeText.ProgressFooter(period), PeriodName(periods[^1].Day));
+        return Ui.Surface(Ui.VStack(10, phaseError, timeToMatch, footer), 10, WindowTheme.Well, WindowTheme.Hairline, new Thickness(12 - 1));
+    }
+
+    private static FrameworkElement ProgressRow(string title, IReadOnlyList<double?> values, Func<double, double, string> trend, PracticeProgressKind kind)
+    {
+        var measured = values.OfType<double>().ToList();
+        UIElement? trendText = null;
         if (measured.Count > 1)
         {
             var (first, last) = (measured[0], measured[^1]);
-            trend = Ui.Text(PracticeText.Trend(first, last), TypeStyle.Status,
+            trendText = Ui.Text(trend(first, last), TypeStyle.Status,
                 Math.Round(last, MidpointRounding.AwayFromZero) < Math.Round(first, MidpointRounding.AwayFromZero) ? WindowTheme.Accent : WindowTheme.SecondaryText);
         }
-        var chart = new PracticeProgressView { Height = 76, Values = days.Select(day => day.MedianPhaseErrorMilliseconds).ToList() };
-        var footer = Footer(PracticeText.ShortDay(days[0].Day, Model.Now, TimeZoneInfo.Local), PracticeStrings.MedianPerDay,
-            PracticeText.ShortDay(days[^1].Day, Model.Now, TimeZoneInfo.Local));
-        var well = Ui.Surface(Ui.VStack(6, chart, footer), 10, WindowTheme.Well, WindowTheme.Hairline, new Thickness(12 - 1));
-        var view = Ui.VStack(Spacing.Small, Ui.Row(Label(PracticeStrings.Progress), trend), well);
-        AutomationProperties.SetName(view, PracticeStrings.MedianPerDay);
-        return view;
+        var chart = new PracticeProgressView { Height = ChartHeight, Kind = kind, Values = values };
+        return Ui.VStack(6, Ui.Row(Ui.Text(title, TypeStyle.Caption, WindowTheme.SecondaryText), trendText, Spacing.Small, VerticalAlignment.Bottom), chart);
     }
 
     public static Grid Footer(string left, string centre, string right)

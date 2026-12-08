@@ -1,36 +1,51 @@
 namespace Earmatch.Core;
 
-public readonly record struct PracticeStep(PracticeResult? Result, bool LiveChanged, bool NeedsGapCheck);
+public readonly record struct PracticeStep(PracticeResult? Result, bool LiveChanged, bool NeedsGapCheck, bool PromptChanged);
 
 public sealed class PracticeTrainer
 {
     public const double LivePublishInterval = 1.0 / 15;
 
     private readonly PracticeSession _session;
+    private readonly RandomTempoChallenge _challenge;
     private double _lastLivePublish = double.NegativeInfinity;
 
-    public PracticeTrainer(DateTimeOffset dateAtTimeZero)
+    public PracticeTrainer(DateTimeOffset dateAtTimeZero, Random? random = null)
     {
         _session = new PracticeSession(dateAtTimeZero);
+        _challenge = new RandomTempoChallenge(random);
     }
 
     public PracticeLiveStatus? Live { get; private set; }
 
     public bool IsMixing { get; private set; }
 
+    public RandomTempoPrompt? TempoPrompt { get; private set; }
+
     public PracticeStep Ingest(LiveDecksSnapshot snapshot, double time, DateTimeOffset dateAtTimeZero)
     {
         _session.DateAtTimeZero = dateAtTimeZero;
         var result = _session.Ingest(snapshot, time);
+        var prompt = _challenge.Update(snapshot);
+        var promptChanged = ShowPrompt(_session.IsMixing ? null : prompt);
         var changed = Publish(time, force: result is not null);
-        return new PracticeStep(result, changed, snapshot.Decks.Count == 0 && _session.IsMixing);
+        return new PracticeStep(result, changed, snapshot.Decks.Count == 0 && _session.IsMixing, promptChanged);
     }
 
-    public (PracticeResult? Result, bool LiveChanged) Advance(double time, DateTimeOffset dateAtTimeZero)
+    public (PracticeResult? Result, bool Changed) Advance(double time, DateTimeOffset dateAtTimeZero)
     {
         _session.DateAtTimeZero = dateAtTimeZero;
         var result = _session.Advance(time);
-        return (result, Publish(time, force: true));
+        var promptChanged = ShowPrompt(null);
+        var liveChanged = Publish(time, force: true);
+        return (result, liveChanged || promptChanged);
+    }
+
+    private bool ShowPrompt(RandomTempoPrompt? prompt)
+    {
+        if (prompt == TempoPrompt) return false;
+        TempoPrompt = prompt;
+        return true;
     }
 
     private bool Publish(double time, bool force)

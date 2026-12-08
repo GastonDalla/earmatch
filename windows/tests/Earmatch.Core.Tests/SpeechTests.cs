@@ -78,4 +78,32 @@ public class SpeechTests
         Assert.Equal("en fase", Spanish(() => PracticeSpeech.Error(0.3)));
         Assert.Equal("4 ms adelantado", Spanish(() => PracticeSpeech.Error(4.2)));
     }
+
+    [Fact]
+    public void Tempo_ReadsTheGuideAsOneLine()
+    {
+        Assert.Equal("Random tempo · Deck 1. A little faster. Move the tempo fader until it says There. The target stays hidden.",
+            English(() => PracticeSpeech.Tempo(new RandomTempoPrompt(1, RandomTempoStep.LittleFaster))));
+        Assert.Equal("Tempo al azar · Deck 2. Ahí está. Ahora entra con el siguiente tema y ajústalo de oído.",
+            Spanish(() => PracticeSpeech.Tempo(new RandomTempoPrompt(2, RandomTempoStep.There))));
+    }
+
+    [Fact]
+    public void Progress_ReadsTheMedianPhaseErrorOfEachPeriod()
+    {
+        Assert.Equal("Median phase error per day: Nov 1, 12 ms; Today, no phase error",
+            English(() => PracticeSpeech.Progress([("Nov 1", 12.4), ("Today", null)], PracticeProgressPeriod.Days)));
+        Assert.Equal("Mediana del error de fase por semana: 23 nov, 9 ms; Esta semana, sin error de fase",
+            Spanish(() => PracticeSpeech.Progress([("23 nov", 9), ("Esta semana", null)], PracticeProgressPeriod.Weeks)));
+    }
+
+    [Fact]
+    public void MatchProgress_ReadsTheMedianTimeToMatchOfEachPeriod()
+    {
+        Assert.Equal("Median time to match per week: Nov 23, 26 seconds; This week, tempos not matched",
+            English(() => PracticeSpeech.MatchProgress([("Nov 23", 26), ("This week", null)], PracticeProgressPeriod.Weeks)));
+        Assert.Equal("Mediana del tiempo de ajuste por día: Hoy, 13 segundos",
+            Spanish(() => PracticeSpeech.MatchProgress([("Hoy", 13)], PracticeProgressPeriod.Days)));
+    }
 }
+

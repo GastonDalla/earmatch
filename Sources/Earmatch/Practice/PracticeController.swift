@@ -10,8 +10,10 @@ final class PracticeController {
     private(set) var live: PracticeLiveStatus?
     private(set) var isMixing = false
     private(set) var overview: PracticeOverview = .empty
+    private(set) var tempoPrompt: RandomTempoPrompt?
 
     @ObservationIgnored private var session = PracticeSession(dateAtTimeZero: Date())
+    @ObservationIgnored private var challenge = RandomTempoChallenge()
     @ObservationIgnored private let store: PracticeStore
     @ObservationIgnored private var appliedRevision = 0
     @ObservationIgnored private var lastLivePublish: TimeInterval = -.infinity
@@ -21,11 +23,12 @@ final class PracticeController {
         self.store = store
     }
 
-    init(sample overview: PracticeOverview, live: PracticeLiveStatus?) {
+    init(sample overview: PracticeOverview, live: PracticeLiveStatus?, tempoPrompt: RandomTempoPrompt? = nil) {
         store = PracticeStore(url: URL(fileURLWithPath: "/dev/null"))
         appliedRevision = .max
         self.overview = overview
         self.live = live
+        self.tempoPrompt = tempoPrompt
         isMixing = live != nil
     }
 
@@ -38,6 +41,9 @@ final class PracticeController {
         session.dateAtTimeZero = Date(timeIntervalSinceNow: -time)
         let result = session.ingest(snapshot, at: time)
         if let result { record(result) }
+        let prompt = challenge.update(snapshot)
+        let nextPrompt = session.isMixing ? nil : prompt
+        if nextPrompt != tempoPrompt { tempoPrompt = nextPrompt }
         publishLive(at: time, force: result != nil)
         if snapshot.decks.isEmpty {
             scheduleGapCheck()
@@ -84,6 +90,7 @@ final class PracticeController {
         let now = CACurrentMediaTime()
         session.dateAtTimeZero = Date(timeIntervalSinceNow: -now)
         if let result = session.advance(to: now) { record(result) }
+        if tempoPrompt != nil { tempoPrompt = nil }
         publishLive(at: now, force: true)
     }
 }

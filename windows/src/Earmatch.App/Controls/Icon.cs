@@ -21,6 +21,9 @@ public enum IconKind
     ArrowUpRight,
     ChartUptrend,
     Warning,
+    HareFill,
+    TortoiseFill,
+    QuestionCircle,
 }
 
 public sealed class Icon : FrameworkElement
@@ -119,6 +122,24 @@ public sealed class Icon : FrameworkElement
                 break;
             case IconKind.ChartUptrend:
                 Stroke(context, pen, "M3.5,3.5 V20.5 H20.5 M6.5,16.5 L10.5,11.5 L14,14 L19.5,6.5");
+                break;
+            case IconKind.HareFill:
+                context.DrawEllipse(_brush, null, new Point(10.5, 15), 6.5, 4.3);
+                context.DrawEllipse(_brush, null, new Point(17.2, 11.6), 3, 2.6);
+                context.DrawEllipse(_brush, null, new Point(3.8, 13.6), 1.4, 1.4);
+                Fill(context, "M15.2,10 C13.6,7.2 13,4.2 14.2,3.5 C15.4,2.8 16.9,6 17.3,9.3 Z");
+                Fill(context, "M17.7,9.3 C17.9,6.1 18.9,3 20,3.4 C21.1,3.8 20.1,7.3 19.1,10 Z");
+                Stroke(context, RoundPen(_brush, 2.2), "M14.6,18 L17.8,19.6 M7.4,18.4 L5,20");
+                break;
+            case IconKind.TortoiseFill:
+                Fill(context, "M3.2,15.6 A7.8,7.2 0 0 1 18.8,15.6 Z");
+                context.DrawEllipse(_brush, null, new Point(20.4, 13.9), 2.1, 2);
+                Stroke(context, RoundPen(_brush, 2.6), "M6.6,16.4 V18.8 M15.4,16.4 V18.8 M3.4,15.6 L1.8,16.6");
+                break;
+            case IconKind.QuestionCircle:
+                context.DrawEllipse(null, pen, new Point(12, 12), 9.5, 9.5);
+                Stroke(context, pen, "M9.4,9.6 A2.7,2.7 0 1 1 13.3,12 C12.4,12.5 12,13 12,14");
+                context.DrawEllipse(_brush, null, new Point(12, 17.2), 1.1, 1.1);
                 break;
         }
         context.Pop();

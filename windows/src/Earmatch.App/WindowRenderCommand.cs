@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Media;
@@ -21,7 +22,7 @@ public static class WindowRenderCommand
             return 1;
         }
         var now = DateTimeOffset.Now;
-        var overview = WindowRenderSample.PracticeOverview(now, TimeZoneInfo.Local);
+        var overview = WindowRenderSample.PracticeOverview(now, TimeZoneInfo.Local, CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek);
         foreach (var shot in WindowRenderShot.All)
         {
             var path = Path.Combine(request.Directory, shot.FileName);
@@ -41,8 +42,8 @@ public static class WindowRenderCommand
 
     private static byte[] Render(WindowRenderShot shot, WindowSize size, PracticeOverview overview, DateTimeOffset now)
     {
-        var model = new MainWindowModel(WindowRenderSample.Settings, shot.Pane, WindowRenderSample.StatusContext(shot.DeckCount),
-            WindowRenderSample.Decks(shot.DeckCount), overview, WindowRenderSample.PracticeLive, now);
+        var model = new MainWindowModel(shot.Settings, shot.Pane, WindowRenderSample.StatusContext(shot.DeckCount),
+            WindowRenderSample.Decks(shot.DeckCount), overview, shot.PracticeLive, shot.TempoPrompt, now);
         var frame = new MainWindowFrame(model) { Width = size.Width, Height = size.Height };
         frame.Measure(new Size(size.Width, size.Height));
         frame.Arrange(new Rect(0, 0, size.Width, size.Height));

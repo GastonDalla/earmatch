@@ -37,12 +37,21 @@ public struct PracticeDay: Equatable, Hashable, Sendable, Identifiable {
 
 public enum PracticeProgress {
     public static let dayLimit = 14
+    public static let weekLimit = 12
 
     public static func days(from mixes: [PracticeMix], calendar: Calendar, limit: Int = dayLimit) -> [PracticeDay] {
-        let byDay = Dictionary(grouping: mixes) { calendar.startOfDay(for: $0.endedAt) }
-        return byDay.keys.sorted().suffix(limit).map { day in
-            let mixes = byDay[day] ?? []
-            return PracticeDay(day: day, mixCount: mixes.count,
+        periods(from: mixes, limit: limit) { calendar.startOfDay(for: $0) }
+    }
+
+    public static func weeks(from mixes: [PracticeMix], calendar: Calendar, limit: Int = weekLimit) -> [PracticeDay] {
+        periods(from: mixes, limit: limit) { calendar.dateInterval(of: .weekOfYear, for: $0)?.start ?? calendar.startOfDay(for: $0) }
+    }
+
+    private static func periods(from mixes: [PracticeMix], limit: Int, start: (Date) -> Date) -> [PracticeDay] {
+        let byPeriod = Dictionary(grouping: mixes) { start($0.endedAt) }
+        return byPeriod.keys.sorted().suffix(limit).map { period in
+            let mixes = byPeriod[period] ?? []
+            return PracticeDay(day: period, mixCount: mixes.count,
                                medianPhaseErrorMilliseconds: median(mixes.compactMap(\.meanPhaseErrorMilliseconds)),
                                medianSecondsToMatch: median(mixes.compactMap(\.secondsToMatch)))
         }
@@ -61,20 +70,30 @@ public struct PracticeOverview: Equatable, Sendable {
     public var lastTrace: PracticeTrace?
     public var mixCount: Int
     public var days: [PracticeDay]
+    public var weeks: [PracticeDay]
 
-    public static let empty = PracticeOverview(lastMix: nil, lastTrace: nil, mixCount: 0, days: [])
+    public static let empty = PracticeOverview(lastMix: nil, lastTrace: nil, mixCount: 0, days: [], weeks: [])
 
-    public init(lastMix: PracticeMix?, lastTrace: PracticeTrace?, mixCount: Int, days: [PracticeDay]) {
+    public init(lastMix: PracticeMix?, lastTrace: PracticeTrace?, mixCount: Int, days: [PracticeDay], weeks: [PracticeDay] = []) {
         self.lastMix = lastMix
         self.lastTrace = lastTrace
         self.mixCount = mixCount
         self.days = days
+        self.weeks = weeks
     }
 
     public init(history: PracticeHistory, calendar: Calendar) {
         self.init(lastMix: history.mixes.last,
                   lastTrace: history.lastTrace,
                   mixCount: history.mixes.count,
-                  days: PracticeProgress.days(from: history.mixes, calendar: calendar))
+                  days: PracticeProgress.days(from: history.mixes, calendar: calendar),
+                  weeks: PracticeProgress.weeks(from: history.mixes, calendar: calendar))
+    }
+
+    public func progress(_ period: PracticeProgressPeriod) -> [PracticeDay] {
+        switch period {
+        case .days: days
+        case .weeks: weeks
+        }
     }
 }

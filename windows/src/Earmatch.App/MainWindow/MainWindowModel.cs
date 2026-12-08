@@ -10,8 +10,8 @@ public sealed class MainWindowModel : MainWindowState
     }
 
     public MainWindowModel(OverlaySettings sample, MainWindowPane pane, StatusContext context, LiveDecksSnapshot decks,
-        PracticeOverview overview, PracticeLiveStatus? practiceLive, DateTimeOffset now)
-        : base(sample, pane, context, decks, overview, practiceLive, now)
+        PracticeOverview overview, PracticeLiveStatus? practiceLive, RandomTempoPrompt? tempoPrompt, DateTimeOffset now)
+        : base(sample, pane, context, decks, overview, practiceLive, tempoPrompt, now)
     {
     }
 

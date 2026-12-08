@@ -83,5 +83,8 @@ public static class OptionText
     public static string MixTrainerTitle => L10n.Text("Mix trainer");
     public static string MixTrainerSubtitle => L10n.Text("Records your mixes even with the overlays off");
     public static string MixTrainerMenuTitle => L10n.Text("Mix Trainer");
+    public static string RandomTempoTitle => L10n.Text("Random tempo");
+    public static string RandomTempoSubtitle => L10n.Text("Before each mix, guides the playing deck to a hidden tempo");
+    public static string RandomTempoMenuTitle => L10n.Text("Random Tempo");
     public static string NoOtherMaster => L10n.Text("No other master");
 }

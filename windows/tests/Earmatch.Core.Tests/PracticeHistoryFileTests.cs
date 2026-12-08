@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Json.Nodes;
 using Earmatch.Core;
@@ -181,7 +182,7 @@ public sealed class PracticeHistoryFileTests : IDisposable
     public void AFileWithADateOutOfRangeIsKeptRenamed(double seconds)
     {
         Directory.CreateDirectory(_directory);
-        var json = $$"""{"mixes":[{"bothPlayingSeconds":60,"endedAt":{{seconds.ToString(System.Globalization.CultureInfo.InvariantCulture)}},"id":"8D3C1F86-0F8E-4B5C-9F59-2C1C1B6E3A10","incomingDeck":2,"outgoingDeck":1,"startedAt":800000000}],"version":1}""";
+        var json = $$"""{"mixes":[{"bothPlayingSeconds":60,"endedAt":{{seconds.ToString(CultureInfo.InvariantCulture)}},"id":"8D3C1F86-0F8E-4B5C-9F59-2C1C1B6E3A10","incomingDeck":2,"outgoingDeck":1,"startedAt":800000000}],"version":1}""";
         File.WriteAllText(_file.Path, json);
 
         var loaded = _file.Load(new DateTimeOffset(2026, 11, 12, 10, 0, 0, TimeSpan.Zero));
@@ -228,6 +229,39 @@ public sealed class PracticeHistoryFileTests : IDisposable
         Assert.True(loaded.IsFileInTheWay);
         Assert.Equal(["practice.json"], Contents());
         Assert.Equal(original, File.ReadAllBytes(_file.Path));
+    }
+
+    [Fact]
+    public void TheStoreGroupsWeeksFromTheFirstDayItIsGiven()
+    {
+        var wednesday = new DateTimeOffset(2026, 12, 2, 10, 0, 0, TimeSpan.Zero);
+
+        var mondays = new PracticeStore(_file, TimeZoneInfo.Utc, firstDayOfWeek: DayOfWeek.Monday).Record(Result(wednesday));
+        var sundays = new PracticeStore(_file, TimeZoneInfo.Utc, firstDayOfWeek: DayOfWeek.Sunday).Load();
+
+        Assert.Equal(new DateTimeOffset(2026, 11, 30, 0, 0, 0, TimeSpan.Zero), Assert.Single(mondays.Weeks).Day);
+        Assert.Equal(new DateTimeOffset(2026, 11, 29, 0, 0, 0, TimeSpan.Zero), Assert.Single(sundays.Weeks).Day);
+    }
+
+    [Fact]
+    public void WithoutAFirstDayTheStoreFollowsTheUsersRegion()
+    {
+        var wednesday = new DateTimeOffset(2026, 12, 2, 10, 0, 0, TimeSpan.Zero);
+        var region = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
+            var sundays = new PracticeStore(_file, TimeZoneInfo.Utc).Record(Result(wednesday));
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("es-ES");
+            var mondays = new PracticeStore(_file, TimeZoneInfo.Utc).Load();
+
+            Assert.Equal(DayOfWeek.Sunday, Assert.Single(sundays.Weeks).Day.DayOfWeek);
+            Assert.Equal(DayOfWeek.Monday, Assert.Single(mondays.Weeks).Day.DayOfWeek);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = region;
+        }
     }
 
     [Fact]

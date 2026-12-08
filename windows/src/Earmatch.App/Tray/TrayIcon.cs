@@ -108,6 +108,9 @@ public sealed class TrayIcon : IDisposable
         items.Add(Submenu(OptionText.CounterMenuTitle, CounterStyle.AllCases.Select(style => (style.Title, style)).ToList(), settings.CounterStyle,
             (ref OverlaySettings s, CounterStyle value) => s.CounterStyle = value));
         items.Add(Item(OptionText.MixTrainerMenuTitle, settings.IsMixTrainerEnabled, (ref OverlaySettings s) => s.IsMixTrainerEnabled = !s.IsMixTrainerEnabled));
+        var randomTempo = Item(OptionText.RandomTempoMenuTitle, settings.IsRandomTempoEnabled, (ref OverlaySettings s) => s.IsRandomTempoEnabled = !s.IsRandomTempoEnabled);
+        randomTempo.Enabled = settings.IsMixTrainerEnabled;
+        items.Add(randomTempo);
         items.Add(new ToolStripSeparator());
         items.Add(Action(MenuText.Open, _open));
         items.Add(Action(WindowText.CopyDiagnostics, CopyDiagnostics));

@@ -30,11 +30,13 @@ enum WindowRenderCommand {
     }
 
     private static func render(_ shot: WindowRenderShot, size: CGSize, overview: PracticeOverview) -> Data? {
-        let model = MainWindowModel(sample: WindowRenderSample.settings, pane: shot.pane,
+        let model = MainWindowModel(sample: shot.settings, pane: shot.pane,
                                     context: WindowRenderSample.statusContext(deckCount: shot.deckCount))
         let live = LiveDecksModel()
         live.apply(WindowRenderSample.decks(count: shot.deckCount), at: 0)
-        let practice = PracticeController(sample: overview, live: WindowRenderSample.practiceLive)
+        let practice = shot.showsRandomTempo
+            ? PracticeController(sample: overview, live: nil, tempoPrompt: WindowRenderSample.tempoPrompt)
+            : PracticeController(sample: overview, live: WindowRenderSample.practiceLive)
         let view = MainWindowView(model: model, live: live, practice: practice)
             .overlay(alignment: .topLeading) { WindowControlsSketch() }
             .frame(width: size.width, height: size.height)

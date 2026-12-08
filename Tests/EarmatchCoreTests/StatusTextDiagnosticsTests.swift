@@ -36,6 +36,7 @@ import EarmatchCore
         Full blind mode: off
         Booth: custom
         Mix trainer: on
+        Random tempo: off
 
         """)
     }
@@ -56,7 +57,7 @@ import EarmatchCore
 
     @Test func appendsExtraDiagnosticsAfterABlankLine() {
         let text = report(extra: "Capture: 120 fps\n").text
-        #expect(text.hasSuffix("Mix trainer: on\n\nCapture: 120 fps\n"))
+        #expect(text.hasSuffix("Mix trainer: on\nRandom tempo: off\n\nCapture: 120 fps\n"))
     }
 
     @Test func optionNamesMatchTheWindowLabels() {

@@ -24,13 +24,15 @@ internal sealed class PracticeController
 
     public PracticeLiveStatus? Live => _trainer.Live;
 
+    public RandomTempoPrompt? TempoPrompt => _trainer.TempoPrompt;
+
     public void LoadHistory() => Enqueue(_store.Load);
 
     public void Ingest(LiveDecksSnapshot snapshot, double time)
     {
         var step = _trainer.Ingest(snapshot, time, DateAt(time));
         if (step.Result is { } result) Enqueue(() => _store.Record(result));
-        if (step.LiveChanged) Changed?.Invoke();
+        if (step.LiveChanged || step.PromptChanged) Changed?.Invoke();
         if (snapshot.Decks.Count > 0)
         {
             _gapCheck?.Stop();

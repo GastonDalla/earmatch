@@ -235,6 +235,17 @@ public class PhaseMeterBoardTests
     }
 
     [Fact]
+    public void TheLiveSnapshotCarriesEachDecksPitch()
+    {
+        var board = new PhaseMeterBoard();
+        var layout = Layout(Deck(1) with { PitchPercent = 2.4 }, Deck(2));
+
+        var snapshot = board.LiveSnapshot(layout, framesPerSecond: 60, latencyMilliseconds: 10, now: 1);
+
+        Assert.Equal([2.4, null], snapshot.Decks.Select(deck => deck.PitchPercent));
+    }
+
+    [Fact]
     public void AMappingProblemReadsAsTheMacOSMessageInPixels()
     {
         Assert.Equal("frame shows 800x600 px but the window is 1600x1200 px", L10n.English(() => new FrameMappingProblem(800, 600, 1600, 1200).Message));

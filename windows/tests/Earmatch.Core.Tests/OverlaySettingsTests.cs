@@ -119,6 +119,38 @@ public class OverlaySettingsTests
     }
 
     [Fact]
+    public void RandomTempoIsOffAndProgressShowsDaysByDefaultAndWhenSavedSettingsLackThem()
+    {
+        Assert.False(new OverlaySettings().IsRandomTempoEnabled);
+        Assert.Equal(PracticeProgressPeriod.Days, new OverlaySettings().ProgressPeriod);
+        var decoded = Decode("""{"isEnabled":true,"isMixTrainerEnabled":false}""");
+        Assert.False(decoded.IsRandomTempoEnabled);
+        Assert.Equal(PracticeProgressPeriod.Days, decoded.ProgressPeriod);
+        Assert.False(decoded.IsMixTrainerEnabled);
+    }
+
+    [Fact]
+    public void RandomTempoAndTheProgressPeriodSurviveAJSONRoundTrip()
+    {
+        var original = new OverlaySettings { IsRandomTempoEnabled = true, ProgressPeriod = PracticeProgressPeriod.Weeks };
+        var decoded = RoundTrip(original);
+        Assert.True(decoded.IsRandomTempoEnabled);
+        Assert.Equal(PracticeProgressPeriod.Weeks, decoded.ProgressPeriod);
+        Assert.Equal(original, decoded);
+        Assert.Contains("\"progressPeriod\":\"weeks\"", JsonSerializer.Serialize(original));
+    }
+
+    [Fact]
+    public void AnUnknownProgressPeriodFallsBackToDays()
+    {
+        var decoded = Decode("""{"progressPeriod":"months","isRandomTempoEnabled":true}""");
+        Assert.Equal(PracticeProgressPeriod.Days, decoded.ProgressPeriod);
+        Assert.True(decoded.IsRandomTempoEnabled);
+        Assert.Equal(PracticeProgressPeriod.Days, Decode("""{"progressPeriod":7,"isRandomTempoEnabled":"yes"}""").ProgressPeriod);
+        Assert.False(Decode("""{"isRandomTempoEnabled":"yes"}""").IsRandomTempoEnabled);
+    }
+
+    [Fact]
     public void SettingsAreSavedWithTheMacOSKeysAndRawValues()
     {
         var settings = new OverlaySettings(bpmLimit: BPMLimit.NoDecimals, phaseMeterType: PhaseMeterType.Cdj3000PhaseMeter)
@@ -127,7 +159,7 @@ public class OverlaySettingsTests
         };
         var json = JsonSerializer.Serialize(settings);
         Assert.Equal(
-            """{"isEnabled":true,"isBPMLimitEnabled":true,"bpmLimit":"noDecimals","waveformMode":"split","isPhaseMeterEnabled":true,"phaseMeterType":"cdj3000PhaseMeter","counterStyle":"barPosition","isBlindModeEnabled":false,"boothPreset":"cdj2000NXS2","isMixTrainerEnabled":true}""",
+            """{"isEnabled":true,"isBPMLimitEnabled":true,"bpmLimit":"noDecimals","waveformMode":"split","isPhaseMeterEnabled":true,"phaseMeterType":"cdj3000PhaseMeter","counterStyle":"barPosition","isBlindModeEnabled":false,"boothPreset":"cdj2000NXS2","isMixTrainerEnabled":true,"isRandomTempoEnabled":false,"progressPeriod":"days"}""",
             json);
         Assert.DoesNotContain("boothPreset", JsonSerializer.Serialize(new OverlaySettings()));
     }

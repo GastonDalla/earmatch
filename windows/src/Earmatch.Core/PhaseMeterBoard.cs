@@ -139,7 +139,7 @@ public sealed class PhaseMeterBoard
         {
             var predictor = _predictors.GetValueOrDefault(deck.Number);
             return new LiveDeckSnapshot(deck.Number, deck.Title, Master == deck.Number, Display(deck.Number), predictor?.PredictedPhase(now),
-                predictor?.BeatsPerSecond ?? 0);
+                predictor?.BeatsPerSecond ?? 0, deck.PitchPercent);
         }).ToValueList();
         return new LiveDecksSnapshot(decks, framesPerSecond, latencyMilliseconds);
     }

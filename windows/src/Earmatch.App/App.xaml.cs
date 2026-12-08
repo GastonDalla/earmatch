@@ -118,7 +118,7 @@ public partial class App : Application
         };
         _practice = new PracticeController(new PracticeStore(new PracticeHistoryFile(AppPaths.PracticeFile), TimeZoneInfo.Local,
             message => System.Diagnostics.Trace.WriteLine($"earmatch: {message}")), Dispatcher);
-        _practice.Changed += () => _model.ApplyPractice(_practice.Overview, _practice.Live);
+        _practice.Changed += () => _model.ApplyPractice(_practice.Overview, _practice.Live, _practice.TempoPrompt);
         _practice.LoadHistory();
         _model.LanguageChanged += ShowCaptureProblem;
         _hookThread = new HookThread("Earmatch hooks");

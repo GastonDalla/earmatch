@@ -42,11 +42,13 @@ public static class WindowRenderSample
         return new StatusContext(OverlayActivation.Active, Settings, RekordboxVersion, captureProblem: null, layoutName: layout.RawValue);
     }
 
+    public static RandomTempoPrompt TempoPrompt { get; } = new(1, RandomTempoStep.LittleFaster);
+
     public static PracticeLiveStatus PracticeLive { get; } = new(
         OutgoingDeck: 2, IncomingDeck: 1, ElapsedSeconds: 46, BothPlayingSeconds: 46, TempoDifferenceBPM: 0.01, SecondsToMatch: 11,
         PhaseErrorMilliseconds: 6, MeanPhaseErrorMilliseconds: 9);
 
-    public static PracticeOverview PracticeOverview(DateTimeOffset now, TimeZoneInfo zone)
+    public static PracticeOverview PracticeOverview(DateTimeOffset now, TimeZoneInfo zone, DayOfWeek firstDayOfWeek)
     {
         (int DaysAgo, double[] Errors)[] dailyErrors =
         [
@@ -75,7 +77,7 @@ public static class WindowRenderSample
             }
         }
         var last = mixes[^1];
-        return Core.PracticeOverview.From(new PracticeHistory(mixes, Trace(last)), zone);
+        return Core.PracticeOverview.From(new PracticeHistory(mixes, Trace(last)), zone, firstDayOfWeek);
     }
 
     private static PracticeTrace Trace(PracticeMix mix)

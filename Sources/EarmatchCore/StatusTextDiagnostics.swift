@@ -48,6 +48,7 @@ public struct DiagnosticsReport: Equatable, Sendable {
                 "Full blind mode: \(onOff(settings.isBlindModeEnabled))",
                 "Booth: \(BoothPreset.selected(in: settings)?.displayName ?? "custom")",
                 "Mix trainer: \(onOff(settings.isMixTrainerEnabled))",
+                "Random tempo: \(onOff(settings.isRandomTempoEnabled))",
             ]
             let extra = extra.trimmingCharacters(in: .whitespacesAndNewlines)
             if !extra.isEmpty { lines += ["", extra] }

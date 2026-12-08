@@ -24,6 +24,11 @@ public enum CounterStyle: String, CaseIterable, Codable, Sendable {
     case barPosition
 }
 
+public enum PracticeProgressPeriod: String, CaseIterable, Codable, Sendable {
+    case days
+    case weeks
+}
+
 public struct OverlaySettings: Equatable, Codable, Sendable {
     public var isEnabled: Bool
     public var isBPMLimitEnabled: Bool
@@ -35,6 +40,8 @@ public struct OverlaySettings: Equatable, Codable, Sendable {
     public var isBlindModeEnabled: Bool
     public var boothPreset: BoothPreset?
     public var isMixTrainerEnabled: Bool
+    public var isRandomTempoEnabled: Bool
+    public var progressPeriod: PracticeProgressPeriod
 
     public init(
         isEnabled: Bool = true,
@@ -46,7 +53,9 @@ public struct OverlaySettings: Equatable, Codable, Sendable {
         counterStyle: CounterStyle = .barPosition,
         isBlindModeEnabled: Bool = false,
         boothPreset: BoothPreset? = nil,
-        isMixTrainerEnabled: Bool = true
+        isMixTrainerEnabled: Bool = true,
+        isRandomTempoEnabled: Bool = false,
+        progressPeriod: PracticeProgressPeriod = .days
     ) {
         self.isEnabled = isEnabled
         self.isBPMLimitEnabled = isBPMLimitEnabled
@@ -58,6 +67,8 @@ public struct OverlaySettings: Equatable, Codable, Sendable {
         self.isBlindModeEnabled = isBlindModeEnabled
         self.boothPreset = boothPreset
         self.isMixTrainerEnabled = isMixTrainerEnabled
+        self.isRandomTempoEnabled = isRandomTempoEnabled
+        self.progressPeriod = progressPeriod
     }
 
     public init(from decoder: any Decoder) throws {
@@ -76,5 +87,7 @@ public struct OverlaySettings: Equatable, Codable, Sendable {
         isBlindModeEnabled = value(.isBlindModeEnabled, defaults.isBlindModeEnabled)
         boothPreset = (try? container.decodeIfPresent(BoothPreset.self, forKey: .boothPreset)) ?? nil
         isMixTrainerEnabled = value(.isMixTrainerEnabled, defaults.isMixTrainerEnabled)
+        isRandomTempoEnabled = value(.isRandomTempoEnabled, defaults.isRandomTempoEnabled)
+        progressPeriod = value(.progressPeriod, defaults.progressPeriod)
     }
 }

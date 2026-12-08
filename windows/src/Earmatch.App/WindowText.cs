@@ -100,7 +100,7 @@ public static class PracticeStrings
     public static string WaitingTitle => L10n.Text("Waiting for a mix");
     public static string WaitingBody => L10n.Text("Play both decks together. Each mix of 8 seconds or more is timed and saved.");
     public static string EmptyTitle => L10n.Text("No mixes yet");
-    public static string EmptyBody => L10n.Text("Your mixes show up here with a replay of the last one and your progress day by day.");
+    public static string EmptyBody => L10n.Text("Your mixes show up here with a replay of the last one and your progress by day or by week.");
     public static string LastMix => L10n.Text("LAST MIX");
     public static string Replay => L10n.Text("REPLAY");
     public static string Progress => L10n.Text("PROGRESS");

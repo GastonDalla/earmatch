@@ -188,6 +188,7 @@ nonisolated private final class LiveWindowReader: @unchecked Sendable {
     private var lastFullRead = Date.distantPast
     private var located: RekordboxLayout?
     private var headerBPMRefs: [Int: AXUIElement] = [:]
+    private var pitchRefs: [Int: AXUIElement] = [:]
     private var timeRefs: [(index: Int, element: AXUIElement)] = []
     private var timeSnapshot: RekordboxWindowSnapshot?
     private var backoff = StallBackoff(duration: 2.0)
@@ -212,6 +213,15 @@ nonisolated private final class LiveWindowReader: @unchecked Sendable {
                 if let text = try AccessibilityReader.stringValue(of: ref) { texts[deck] = text }
             }
             layout.applyLiveHeaderBPM(texts)
+            var pitches: [Int: String] = [:]
+            for (deck, ref) in pitchRefs {
+                do {
+                    pitches[deck] = try AccessibilityReader.stringValue(of: ref) ?? ""
+                } catch {
+                    continue
+                }
+            }
+            layout.applyLivePitch(pitches)
             try refreshTimes(into: &layout)
             return Poll(layout: layout, windowFrame: frame, mainWindowIsFocused: try AccessibilityReader.mainWindowIsFocused(pid: pid),
                         mainWindowIsMinimized: current.map { Self.isMinimized($0.window) } ?? false)
@@ -234,6 +244,7 @@ nonisolated private final class LiveWindowReader: @unchecked Sendable {
         currentPID = nil
         located = nil
         headerBPMRefs = [:]
+        pitchRefs = [:]
         timeRefs = []
         timeSnapshot = nil
         lastFullRead = .distantPast
@@ -262,6 +273,9 @@ nonisolated private final class LiveWindowReader: @unchecked Sendable {
         located = layout
         for (deck, index) in layout.headerBPMElementIndices(in: read.snapshot) {
             headerBPMRefs[deck] = read.elementRefs[index]
+        }
+        for (deck, index) in layout.pitchElementIndices(in: read.snapshot) {
+            pitchRefs[deck] = read.elementRefs[index]
         }
         timeSnapshot = read.snapshot
         timeRefs = Self.timeElementIndices(in: read.snapshot, layout: layout).map { ($0, read.elementRefs[$0]) }

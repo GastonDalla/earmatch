@@ -87,4 +87,58 @@ public class PracticeTextTests
         Assert.Contains("17:50", line);
         Assert.EndsWith(" · 1:10", line);
     }
+
+    [Fact]
+    public void TheTimeToMatchTrendReadsMinutesAndSeconds()
+    {
+        Assert.Equal("Down from 0:26 to 0:13", English(() => PracticeText.DurationTrend(26.4, 13)));
+        Assert.Equal("Bajó de 0:26 a 0:13", Spanish(() => PracticeText.DurationTrend(26.4, 13)));
+        Assert.Equal("Up from 0:09 to 1:05", English(() => PracticeText.DurationTrend(9, 65)));
+        Assert.Equal("Steady at 0:12", English(() => PracticeText.DurationTrend(12.3, 11.6)));
+    }
+
+    [Fact]
+    public void TheProgressPeriodsReadAsDaysOrWeeks()
+    {
+        Assert.Equal(["Days", "Weeks"], English(() => PracticeProgressPeriod.AllCases.Select(PracticeText.Period).ToList()));
+        Assert.Equal(["Días", "Semanas"], Spanish(() => PracticeProgressPeriod.AllCases.Select(PracticeText.Period).ToList()));
+        Assert.Equal("The median of each week you mixed", English(() => PracticeText.PeriodExplanation(PracticeProgressPeriod.Weeks)));
+        Assert.Equal("La mediana de cada día en que mezclaste", Spanish(() => PracticeText.PeriodExplanation(PracticeProgressPeriod.Days)));
+        Assert.Equal("Median per day", English(() => PracticeText.ProgressFooter(PracticeProgressPeriod.Days)));
+        Assert.Equal("Mediana por semana", Spanish(() => PracticeText.ProgressFooter(PracticeProgressPeriod.Weeks)));
+        Assert.Equal(("Progress period", "Phase error", "Time to match"),
+            English(() => (PracticeText.ProgressPeriodTitle, PracticeText.PhaseErrorTitle, PracticeText.TimeToMatchTitle)));
+    }
+
+    [Fact]
+    public void AWeekReadsThisWeekOrTheDateItStarts()
+    {
+        var zone = TimeZoneInfo.Utc;
+        var now = new DateTimeOffset(2026, 12, 4, 18, 0, 0, TimeSpan.Zero);
+        var thisWeek = PracticeProgress.StartOfWeek(now, zone, DayOfWeek.Monday);
+        var lastWeek = thisWeek.AddDays(-7);
+
+        Assert.Equal("This week", English(() => PracticeText.PeriodLabel(thisWeek, PracticeProgressPeriod.Weeks, now, zone, DayOfWeek.Monday)));
+        Assert.Equal("Esta semana", Spanish(() => PracticeText.PeriodLabel(thisWeek, PracticeProgressPeriod.Weeks, now, zone, DayOfWeek.Monday)));
+        Assert.Equal("Nov 23", English(() => PracticeText.PeriodLabel(lastWeek, PracticeProgressPeriod.Weeks, now, zone, DayOfWeek.Monday)));
+        Assert.Equal("23 nov", Spanish(() => PracticeText.PeriodLabel(lastWeek, PracticeProgressPeriod.Weeks, now, zone, DayOfWeek.Monday)));
+        Assert.Equal("Today", English(() => PracticeText.PeriodLabel(now.AddHours(-17), PracticeProgressPeriod.Days, now, zone, DayOfWeek.Monday)));
+        Assert.Equal("Nov 23", English(() => PracticeText.PeriodLabel(lastWeek, PracticeProgressPeriod.Days, now, zone, DayOfWeek.Monday)));
+    }
+
+    [Fact]
+    public void TheRandomTempoGuideNamesItsDeckAndTheWayToMove()
+    {
+        Assert.Equal("Random tempo · Deck 2", English(() => PracticeText.RandomTempoDeck(2)));
+        Assert.Equal("Tempo al azar · Deck 2", Spanish(() => PracticeText.RandomTempoDeck(2)));
+        Assert.Equal(["Faster", "A little faster", "There", "A little slower", "Slower", "Can't read this deck's pitch"],
+            English(() => Enum.GetValues<RandomTempoStep>().Select(PracticeText.TempoStep).ToList()));
+        Assert.Equal(["Más rápido", "Un poco más rápido", "Ahí está", "Un poco más lento", "Más lento", "No se puede leer el pitch de este deck"],
+            Spanish(() => Enum.GetValues<RandomTempoStep>().Select(PracticeText.TempoStep).ToList()));
+        var guide = "Move the tempo fader until it says There. The target stays hidden.";
+        Assert.Equal([guide, guide, "Now bring in the next track and match it by ear.", guide, guide, "Earmatch reads the pitch percentage under the jog."],
+            English(() => Enum.GetValues<RandomTempoStep>().Select(PracticeText.TempoCaption).ToList()));
+        Assert.Equal("Activa el Modo a ciegas total para que rekordbox también oculte el pitch.", Spanish(() => PracticeText.BlindModeHint));
+    }
 }
+

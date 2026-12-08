@@ -21,14 +21,41 @@ public class LiveLayoutTests
     }
 
     [Fact]
-    public void ItWatchesTheHeaderBPMsAndTheTimes()
+    public void ItWatchesTheHeaderBPMsTheTimesAndThePitches()
     {
         var snapshot = Snapshot(TwoDeckHorizontal);
 
         var live = new LiveLayout(snapshot);
 
         var watched = live.WatchedElements.Select(index => snapshot.Elements[index].Value).ToList();
-        Assert.Equal(["130.00", "-00:07", ".3", "00:00", ".0", "140.00", "-00:13", ".7", "00:00", ".0"], watched);
+        Assert.Equal(["130.00", "-00:07", ".3", "00:00", ".0", "140.00", "-00:13", ".7", "00:00", ".0", " 0.0", " 0.0"], watched);
+        Assert.Equal([Rect(738, 760, 52, 22), Rect(1182, 760, 52, 22)], live.WatchedElements.TakeLast(2).Select(index => snapshot.Elements[index].Frame));
+    }
+
+    [Fact]
+    public void APitchReadAgainChangesItsDeckOnly()
+    {
+        var snapshot = Snapshot(TwoDeckHorizontal);
+        var live = new LiveLayout(snapshot);
+
+        var layout = live.Refresh(new Dictionary<int, string> { [IndexOf(snapshot, Rect(738, 760, 52, 22))] = "+3.42" });
+
+        Assert.Equal([3.42, 0.0], layout.Decks.Select(deck => deck.PitchPercent));
+        Assert.Equal(0.0, live.Layout.Decks[0].PitchPercent);
+        Assert.Equal([130.0, 140.0], layout.Decks.Select(deck => deck.BPM));
+    }
+
+    [Fact]
+    public void AnEmptyPitchClearsItAndAMissingOneKeepsTheLastFullRead()
+    {
+        var snapshot = Snapshot(TwoDeckHorizontal);
+        var live = new LiveLayout(snapshot);
+        live.Refresh(new Dictionary<int, string> { [IndexOf(snapshot, Rect(1182, 760, 52, 22))] = "-1.5" });
+
+        var layout = live.Refresh(new Dictionary<int, string> { [IndexOf(snapshot, Rect(738, 760, 52, 22))] = "" });
+
+        Assert.Null(layout.Decks[0].PitchPercent);
+        Assert.Equal(0.0, layout.Decks[1].PitchPercent);
     }
 
     [Fact]

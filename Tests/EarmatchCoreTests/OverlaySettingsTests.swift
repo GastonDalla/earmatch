@@ -80,3 +80,28 @@ import EarmatchCore
     #expect(!decoded.isMixTrainerEnabled)
     #expect(decoded == original)
 }
+
+@Test func randomTempoIsOffAndProgressShowsDaysByDefaultAndWhenSavedSettingsLackThem() throws {
+    #expect(!OverlaySettings().isRandomTempoEnabled)
+    #expect(OverlaySettings().progressPeriod == .days)
+    let decoded = try JSONDecoder().decode(OverlaySettings.self, from: Data(#"{"isEnabled":true,"isMixTrainerEnabled":false}"#.utf8))
+    #expect(!decoded.isRandomTempoEnabled)
+    #expect(decoded.progressPeriod == .days)
+    #expect(!decoded.isMixTrainerEnabled)
+}
+
+@Test func randomTempoAndTheProgressPeriodSurviveAJSONRoundTrip() throws {
+    var original = OverlaySettings()
+    original.isRandomTempoEnabled = true
+    original.progressPeriod = .weeks
+    let decoded = try JSONDecoder().decode(OverlaySettings.self, from: JSONEncoder().encode(original))
+    #expect(decoded.isRandomTempoEnabled)
+    #expect(decoded.progressPeriod == .weeks)
+    #expect(decoded == original)
+}
+
+@Test func anUnknownProgressPeriodFallsBackToDays() throws {
+    let decoded = try JSONDecoder().decode(OverlaySettings.self, from: Data(#"{"progressPeriod":"months","isRandomTempoEnabled":true}"#.utf8))
+    #expect(decoded.progressPeriod == .days)
+    #expect(decoded.isRandomTempoEnabled)
+}

@@ -31,6 +31,12 @@ public enum CounterStyle
     BarPosition,
 }
 
+public enum PracticeProgressPeriod
+{
+    Days,
+    Weeks,
+}
+
 public static class BPMLimitMembers
 {
     extension(BPMLimit)
@@ -65,6 +71,14 @@ public static class CounterStyleMembers
     }
 }
 
+public static class PracticeProgressPeriodMembers
+{
+    extension(PracticeProgressPeriod)
+    {
+        public static IReadOnlyList<PracticeProgressPeriod> AllCases => Enum.GetValues<PracticeProgressPeriod>();
+    }
+}
+
 [JsonConverter(typeof(OverlaySettingsJsonConverter))]
 public record struct OverlaySettings
 {
@@ -78,6 +92,8 @@ public record struct OverlaySettings
     public bool IsBlindModeEnabled { get; set; }
     public BoothPreset? BoothPreset { get; set; }
     public bool IsMixTrainerEnabled { get; set; }
+    public bool IsRandomTempoEnabled { get; set; }
+    public PracticeProgressPeriod ProgressPeriod { get; set; }
 
     public OverlaySettings() : this(isEnabled: true)
     {
@@ -93,7 +109,9 @@ public record struct OverlaySettings
         CounterStyle counterStyle = CounterStyle.BarPosition,
         bool isBlindModeEnabled = false,
         BoothPreset? boothPreset = null,
-        bool isMixTrainerEnabled = true)
+        bool isMixTrainerEnabled = true,
+        bool isRandomTempoEnabled = false,
+        PracticeProgressPeriod progressPeriod = PracticeProgressPeriod.Days)
     {
         IsEnabled = isEnabled;
         IsBPMLimitEnabled = isBPMLimitEnabled;
@@ -105,6 +123,8 @@ public record struct OverlaySettings
         IsBlindModeEnabled = isBlindModeEnabled;
         BoothPreset = boothPreset;
         IsMixTrainerEnabled = isMixTrainerEnabled;
+        IsRandomTempoEnabled = isRandomTempoEnabled;
+        ProgressPeriod = progressPeriod;
     }
 }
 
@@ -151,7 +171,9 @@ public sealed class OverlaySettingsJsonConverter : JsonConverter<OverlaySettings
             counterStyle: Option<CounterStyle>("counterStyle") ?? defaults.CounterStyle,
             isBlindModeEnabled: Flag("isBlindModeEnabled", defaults.IsBlindModeEnabled),
             boothPreset: Option<BoothPreset>("boothPreset"),
-            isMixTrainerEnabled: Flag("isMixTrainerEnabled", defaults.IsMixTrainerEnabled));
+            isMixTrainerEnabled: Flag("isMixTrainerEnabled", defaults.IsMixTrainerEnabled),
+            isRandomTempoEnabled: Flag("isRandomTempoEnabled", defaults.IsRandomTempoEnabled),
+            progressPeriod: Option<PracticeProgressPeriod>("progressPeriod") ?? defaults.ProgressPeriod);
     }
 
     public override void Write(Utf8JsonWriter writer, OverlaySettings settings, JsonSerializerOptions options)
@@ -167,6 +189,8 @@ public sealed class OverlaySettingsJsonConverter : JsonConverter<OverlaySettings
         writer.WriteBoolean("isBlindModeEnabled", settings.IsBlindModeEnabled);
         if (settings.BoothPreset is { } preset) writer.WriteString("boothPreset", EnumRawValue.Of(preset));
         writer.WriteBoolean("isMixTrainerEnabled", settings.IsMixTrainerEnabled);
+        writer.WriteBoolean("isRandomTempoEnabled", settings.IsRandomTempoEnabled);
+        writer.WriteString("progressPeriod", EnumRawValue.Of(settings.ProgressPeriod));
         writer.WriteEndObject();
     }
 }

@@ -95,7 +95,8 @@ public class LocalizationTests
                 .Concat([OptionText.BoothTitle, OptionText.BoothSectionTitle, OptionText.BoothSubtitle, OptionText.CounterTitle,
                     OptionText.BlindModeTitle, OptionText.BlindModeSubtitle, OptionText.BlindModeMenuTitle,
                     OptionText.CounterMenuTitle, OptionText.BoothMenuTitle, OptionText.PhaseMeterStyleMenuTitle,
-                    OptionText.MixTrainerTitle, OptionText.MixTrainerSubtitle, OptionText.MixTrainerMenuTitle, OptionText.NoOtherMaster])
+                    OptionText.MixTrainerTitle, OptionText.MixTrainerSubtitle, OptionText.MixTrainerMenuTitle, OptionText.NoOtherMaster,
+                    OptionText.RandomTempoTitle, OptionText.RandomTempoSubtitle, OptionText.RandomTempoMenuTitle])
                 .ToList());
         var unlocalized = texts.Where(text => !Localized.IsLocalized(text)).ToList();
         Assert.True(unlocalized.Count == 0, "not localized: " + string.Join(" | ", unlocalized));

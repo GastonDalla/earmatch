@@ -18,7 +18,7 @@ public class MainWindowState
     }
 
     public MainWindowState(OverlaySettings sample, MainWindowPane pane, StatusContext context, LiveDecksSnapshot decks,
-        PracticeOverview overview, PracticeLiveStatus? practiceLive, DateTimeOffset now)
+        PracticeOverview overview, PracticeLiveStatus? practiceLive, RandomTempoPrompt? tempoPrompt, DateTimeOffset now)
     {
         _settings = sample;
         Pane = pane;
@@ -30,6 +30,7 @@ public class MainWindowState
         _snapshot = decks;
         PracticeOverview = overview;
         PracticeLive = practiceLive;
+        TempoPrompt = tempoPrompt;
         FixedNow = now;
         IsSample = true;
     }
@@ -51,6 +52,7 @@ public class MainWindowState
     public AppLanguageChoice Language { get; private set; }
     public PracticeOverview PracticeOverview { get; private set; } = PracticeOverview.Empty;
     public PracticeLiveStatus? PracticeLive { get; private set; }
+    public RandomTempoPrompt? TempoPrompt { get; private set; }
     public bool IsMixing => PracticeLive is not null;
 
     public UpdateState Updates { get; private set; } = UpdateState.Off("not started");
@@ -129,11 +131,12 @@ public class MainWindowState
         Changed?.Invoke();
     }
 
-    public void ApplyPractice(PracticeOverview overview, PracticeLiveStatus? live)
+    public void ApplyPractice(PracticeOverview overview, PracticeLiveStatus? live, RandomTempoPrompt? tempoPrompt)
     {
-        if (overview == PracticeOverview && live == PracticeLive) return;
+        if (overview == PracticeOverview && live == PracticeLive && tempoPrompt == TempoPrompt) return;
         PracticeOverview = overview;
         PracticeLive = live;
+        TempoPrompt = tempoPrompt;
         Changed?.Invoke();
     }
 
